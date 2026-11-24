@@ -2,54 +2,63 @@
 # -*- coding: utf-8 -*-
 """
 Compara las metaheurísticas registradas en horarios/metaheuristicas/: búsqueda local
-iterada (ILS) y búsqueda tabú iterada (ITS).
+iterada (ILS), búsqueda tabú iterada (ITS), recocido simulado (SA), búsqueda de vecindario
+variable (VNS), búsqueda adaptativa en vecindarios grandes (ALNS) y algoritmo genético (GA).
 
 Diseño del experimento (para que la comparación sea justa):
   - Misma instancia (datos 2026) y, para cada semilla, la misma solución inicial: la
     heurística constructiva voraz se ejecuta antes de la búsqueda con el mismo generador
     aleatorio.
-  - Mismos operadores: ILS e ITS usan el mismo vecindario y la misma perturbación
-    (metaheuristicas/vecindario.py); solo cambia la búsqueda local (descenso o tabú).
+  - Mismos operadores: todas mueven sesiones con los mismos intercambios dentro de cada
+    curso (metaheuristicas/vecindario.py); solo cambia la estrategia de búsqueda.
   - Mismo presupuesto: cada búsqueda se detiene al llegar a costo 0, a 'max_pasos' o
     a 'tiempo_max' segundos (por defecto 30 s).
+  - Misma función objetivo: 1000·(violaciones duras) o, con --peso-ventanas w > 0,
+    1000·(violaciones duras) + w·(ventanas docentes). Con ventanas el costo 0 casi nunca se
+    alcanza, así que todas usan el tiempo completo y se comparan por sus ventanas finales.
   - Varias semillas por método (por defecto 1 a 10), porque los métodos son aleatorios.
 
 Por ejecución se mide:
   factible          0 violaciones duras al final (y lo confirma ValidadorRestricciones).
-  costo_final       función objetivo final: 1000·(violaciones duras).
+  costo_final       función objetivo final: 1000·(violaciones duras) [+ w·(ventanas docentes)].
   t_busqueda_ms     tiempo de la fase de mejora.
   t_factible_ms     tiempo hasta la primera solución sin violaciones duras (vacío si no llegó).
   t_mejor_ms        tiempo hasta la mejor solución encontrada.
-  pasos, pasos_por_s  movimientos aplicados y velocidad.
-  iteraciones       perturbaciones aplicadas (cada una seguida de una búsqueda local).
+  pasos, pasos_por_s  movimientos aplicados y velocidad (en ALNS, destrucciones + reparaciones;
+                    en el GA, hijos evaluados).
+  iteraciones       ciclos de cada método: perturbaciones (ILS, ITS), agitaciones (VNS),
+                    recalentamientos (SA), destrucciones (ALNS) o hijos (GA).
   ventanas_docentes, pct_dobles  indicadores de calidad de la auditoría.
 
 Uso:
     python notebooks/comparar_metaheuristicas.py
     python notebooks/comparar_metaheuristicas.py --semillas 1 2 3 4 5 --tiempo-max 10
-    python notebooks/comparar_metaheuristicas.py --metaheuristicas ils its --csv resultados.csv
+    python notebooks/comparar_metaheuristicas.py --metaheuristicas ils its sa --csv resultados.csv
     python notebooks/comparar_metaheuristicas.py --convergencia convergencia.csv   # curvas costo vs. tiempo
+    python notebooks/comparar_metaheuristicas.py --peso-ventanas 1 --csv ventanas.csv   # + ventanas en f(x)
 """
 
 import argparse
 import csv
 import statistics
+import sys
 
 from horarios import METAHEURISTICAS, MotorHorarios, ValidadorRestricciones
 
 COLUMNAS = ['metaheuristica', 'tipo', 'semilla', 'factible', 'costo_construccion', 'duras_construccion',
             'costo_final', 'duras_finales', 'pasos', 'iteraciones', 'motivo_parada', 'pasos_por_s',
             't_construccion_ms', 't_busqueda_ms', 't_factible_ms', 't_mejor_ms', 't_total_ms',
-            'ventanas_docentes', 'pct_dobles']
+            'ventanas_docentes', 'pct_dobles', 'peso_ventanas', 'ventanas_construccion']
 
 
 def ms(segundos):
     return None if segundos is None else round(segundos * 1000, 1)
 
 
-def ejecutar(nombre, semilla, max_pasos, tiempo_max):
+def ejecutar(nombre, semilla, max_pasos, tiempo_max, peso_ventanas=0):
     """Genera un horario y retorna (fila con tiempos, costo y calidad, historial de convergencia)."""
-    motor = MotorHorarios(seed=semilla, max_pasos=max_pasos, metaheuristica=nombre, tiempo_max=tiempo_max)
+    motor = MotorHorarios(seed=semilla, max_pasos=max_pasos, metaheuristica=nombre, tiempo_max=tiempo_max,
+                          peso_ventanas=peso_ventanas)
     horario = motor.generar()
     e, t = motor.estadisticas, motor.tiempos
     auditoria = ValidadorRestricciones.auditar(horario)
@@ -74,6 +83,8 @@ def ejecutar(nombre, semilla, max_pasos, tiempo_max):
         't_total_ms': ms(t['total']),
         'ventanas_docentes': m['total_ventanas_docentes'],
         'pct_dobles': m['porcentaje_bloques_dobles'],
+        'peso_ventanas': e['peso_ventanas'],
+        'ventanas_construccion': e['ventanas_construccion'],
     }
     return fila, e['historial']
 
@@ -108,20 +119,28 @@ def main():
     parser.add_argument('--max-pasos', type=int, default=150000, help="Pasos máximos de cada búsqueda (default: 150000)")
     parser.add_argument('--tiempo-max', type=float, default=30.0,
                         help="Segundos máximos de cada búsqueda; 0 = sin límite (default: 30)")
+    parser.add_argument('--peso-ventanas', type=float, default=0,
+                        help="Peso w de las ventanas docentes en f(x) = 1000·duras + w·ventanas; "
+                             "0 = solo violaciones duras (default: 0)")
     parser.add_argument('--csv', type=str, help="Guarda todas las ejecuciones en este archivo CSV")
     parser.add_argument('--convergencia', type=str,
                         help="Guarda en este CSV el historial (tiempo, paso, costo) de cada ejecución")
     args = parser.parse_args()
     tiempo_max = args.tiempo_max if args.tiempo_max > 0 else None
+    # En una consola de Windows (cp1252) que escribe a un archivo, '↓' y '↑' no se pueden imprimir:
+    # se reemplazan por '?' en vez de detener el script antes de guardar el CSV
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')
 
     filas, historiales = [], []
     print(f"Límite por búsqueda: {f'{tiempo_max:g} s' if tiempo_max else 'sin límite de tiempo'} "
-          f"y {args.max_pasos} pasos\n")
+          f"y {args.max_pasos} pasos"
+          + (f" · f(x) = 1000·duras + {args.peso_ventanas:g}·ventanas" if args.peso_ventanas > 0 else '') + "\n")
     print(f"{'Método':<24} {'Semilla':>7} {'Factible':>8} {'Duras ini':>9} {'Duras fin':>9} {'Costo fin':>9} "
           f"{'Pasos':>7} {'Iter.':>6} {'Búsq. ms':>9} {'Factible ms':>11} {'Total ms':>9}  Motivo de parada")
     for nombre in args.metaheuristicas:
         for semilla in args.semillas:
-            f, historial = ejecutar(nombre, semilla, args.max_pasos, tiempo_max)
+            f, historial = ejecutar(nombre, semilla, args.max_pasos, tiempo_max, args.peso_ventanas)
             filas.append(f)
             historiales += [(nombre, semilla, round(t * 1000, 1), paso, costo, duras)
                             for t, paso, costo, duras in historial]

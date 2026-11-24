@@ -15,7 +15,9 @@ desarrollador): dotación docente, asignación profesor-curso y electivos.
                         que edita la página.
   POST /api/resolver    Resuelve una instancia con el método pedido y retorna tiempos,
                         función objetivo, auditoría y, si se pide, el horario completo
-                        con el mismo formato que datos/horarios_<año>.js.
+                        con el mismo formato que datos/horarios_<año>.js. Con
+                        'peso_ventanas' > 0 (interruptor "Minimizar ventanas docentes"),
+                        todos los métodos minimizan 1000 · duras + peso · ventanas.
   POST /api/exportar    Documentos del horario que muestra la página (2026, 2027 o un resultado):
                         horarios de los cursos en PDF, Word o Excel (formato HORARIO CURSOS
                         2026) y distribución horaria docente en PDF o Word (formato del Word
@@ -62,6 +64,7 @@ sys.path.insert(0, AQUI)
 import exportar_datos as EX  # noqa: E402  (también deja 'notebooks' en sys.path)
 from horarios import (DatosColegio as D, ExportadorExcel, HorarioEscolar, METAHEURISTICAS,  # noqa: E402
                       POR_DEFECTO, MotorHorarios, ValidadorRestricciones, crear_metaheuristica)
+from horarios.modelo import ModeloHorario  # noqa: E402
 from horarios.salidas import documentos as DOC  # noqa: E402
 
 PUERTO = 8765
@@ -77,8 +80,8 @@ CANDADO = threading.Lock()          # una resolución a la vez (DatosColegio es 
 # -----------------------------------------------------------------------------
 
 
-# Las dos metaheurísticas parten de la heurística constructiva voraz (solución inicial), usan el
-# mismo vecindario y la misma perturbación, y se diferencian en su búsqueda local
+# Las metaheurísticas parten de la heurística constructiva voraz (solución inicial) y usan los mismos
+# movimientos (intercambios de sesiones dentro de un curso); se diferencian en su estrategia de búsqueda
 METODOS = [
     {'id': 'ils', 'nombre': 'Búsqueda local iterada (ILS)', 'tipo': 'metaheurística',
      'descripcion': 'Construcción voraz y luego: descenso de mayor pendiente hasta un óptimo local, perturbación '
@@ -86,17 +89,51 @@ METODOS = [
     {'id': 'its', 'nombre': 'Búsqueda tabú iterada (ITS)', 'tipo': 'metaheurística',
      'descripcion': 'Construcción voraz y luego: búsqueda tabú (acepta el mejor intercambio admisible aunque '
                     'empeore, con lista tabú y aspiración), perturbación y aceptación. Método por defecto.'},
+    {'id': 'sa', 'nombre': 'Recocido simulado (SA)', 'tipo': 'metaheurística',
+     'descripcion': 'Construcción voraz y luego: en cada paso un intercambio al azar de una sesión en conflicto, que se '
+                    'acepta si no empeora o, si empeora, con probabilidad exp(−Δ/T); la temperatura T baja de a poco '
+                    'y se recalienta al llegar al mínimo.'},
+    {'id': 'vns', 'nombre': 'Búsqueda de vecindario variable (VNS)', 'tipo': 'metaheurística',
+     'descripcion': 'Construcción voraz y luego: agitación con k · 2 intercambios al azar, descenso de mayor pendiente y '
+                    'cambio de vecindario: si mejora vuelve a k = 1; si no, agita más fuerte (k + 1, hasta k_max).'},
+    {'id': 'alns', 'nombre': 'Búsqueda adaptativa en vecindarios grandes (ALNS)', 'tipo': 'metaheurística',
+     'descripcion': 'Construcción voraz y luego: retira varias sesiones de algunos cursos y las vuelve a ubicar '
+                    '(destrucción y reparación), con operadores elegidos por una ruleta que aprende cuáles funcionan '
+                    'mejor, y aceptación de recocido simulado.'},
+    {'id': 'ga', 'nombre': 'Algoritmo genético (GA)', 'tipo': 'metaheurística',
+     'descripcion': 'Población de horarios (construcciones voraces): selección por torneo, cruce que hereda la semana '
+                    'de cada curso de uno de los padres, mutación, mejora local de cada hijo y reemplazo del peor.'},
     {'id': 'modelo', 'nombre': 'Modelo matemático', 'tipo': 'modelo exacto',
      'descripcion': 'Programación lineal entera (Gurobi u OR-Tools): las restricciones duras van como restricciones.'},
 ]
 IDS_METODOS = {m['id'] for m in METODOS}
 
+# Ayuda de cada parámetro: '<método>.<parámetro>' o, si es común, solo '<parámetro>'
 AYUDA_PARAMETROS = {
     'perturbaciones': 'Intercambios al azar de cada perturbación (k)',
     'laterales': 'Movimientos laterales seguidos (sin cambiar f(x)) que admite el descenso',
     'tabu_min': 'Permanencia mínima de un movimiento en la lista tabú (pasos)',
     'tabu_rango': 'Rango aleatorio que se suma a la permanencia tabú',
     'largo_tabu': 'Pasos sin mejora que cierran cada búsqueda tabú (luego se perturba)',
+    'sa.temperatura_inicial': 'Temperatura T0, en unidades de f(x): con T = 1000 una violación más se acepta con prob. 0,37',
+    'sa.temperatura_final': 'Bajo esta temperatura se recalienta a T0 desde la mejor solución',
+    'sa.enfriamiento': 'Factor de enfriamiento geométrico: T = factor · T',
+    'intentos_por_temperatura': 'Intercambios propuestos con la misma temperatura',
+    'k_max': 'Cantidad de vecindarios de agitación N1 … Nk_max',
+    'intercambios_por_k': 'La agitación en Nk hace k · este número de intercambios al azar',
+    'cursos_destruir': 'Cursos de los que se retiran sesiones en cada iteración',
+    'sesiones_por_curso': 'Sesiones que se retiran de cada curso (y luego se vuelven a ubicar)',
+    'segmento': 'Iteraciones entre actualizaciones de los pesos de los operadores',
+    'reaccion': 'Peso del último segmento al actualizar (0 = pesos fijos, 1 = solo el último)',
+    'alns.temperatura_inicial': 'Temperatura inicial de la aceptación de recocido simulado (unidades de f(x))',
+    'alns.enfriamiento': 'T = factor · T en cada iteración',
+    'alns.temperatura_final': 'La temperatura no baja de este valor',
+    'poblacion': 'Individuos (horarios) de la población',
+    'torneo': 'Individuos al azar que compiten para ser padre (gana el de menor f(x))',
+    'prob_cruce': 'Probabilidad de cruzar a los padres (si no, el hijo es copia del primero)',
+    'prob_mutacion': 'Probabilidad de mutar a cada hijo',
+    'intensidad_mutacion': 'Intercambios al azar de sesiones en conflicto en cada mutación',
+    'mejora_local': 'Intercambios al azar que se prueban en cada hijo y se conservan si no empeoran (0 = GA puro)',
 }
 
 # GUROBI se usa con gurobipy (modelo_matematico.SolverGurobi), nunca a través de OR-Tools: con una
@@ -110,7 +147,8 @@ _gurobi = None
 def parametros_de(clase):
     """Parámetros numéricos propios del constructor de un método (sin max_pasos ni tiempo_max)."""
     firma = inspect.signature(clase.__init__)
-    return [{'nombre': n, 'defecto': p.default, 'ayuda': AYUDA_PARAMETROS.get(n, '')}
+    ayuda = lambda n: AYUDA_PARAMETROS.get(f'{clase.nombre}.{n}') or AYUDA_PARAMETROS.get(n, '')   # noqa: E731
+    return [{'nombre': n, 'defecto': p.default, 'ayuda': ayuda(n)}
             for n, p in firma.parameters.items()
             if n not in ('self', 'max_pasos', 'tiempo_max') and isinstance(p.default, (int, float))
             and not isinstance(p.default, bool)]
@@ -395,7 +433,7 @@ def auditoria(horario):
             'metricas': a['metricas'], 'criterios': a['criterios']}
 
 
-def resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, parametros):
+def resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, parametros, peso_ventanas=0):
     validos = {p['nombre']: p['defecto'] for p in parametros_de(METAHEURISTICAS[metodo])}
     extra = {}
     for nombre, valor in (parametros or {}).items():
@@ -403,7 +441,8 @@ def resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, parametros):
             extra[nombre] = _numero(valor, validos[nombre], 0, 10 ** 7, isinstance(validos[nombre], int))
     mejora = crear_metaheuristica(metodo, max_pasos=max_pasos, tiempo_max=tiempo_max, **extra)
     parametros = extra
-    motor = MotorHorarios(seed=semilla, max_pasos=max_pasos, metaheuristica=mejora, tiempo_max=tiempo_max)
+    motor = MotorHorarios(seed=semilla, max_pasos=max_pasos, metaheuristica=mejora, tiempo_max=tiempo_max,
+                          peso_ventanas=peso_ventanas)
     horario = motor.generar()
     e, t = motor.estadisticas, motor.tiempos
     return horario, motor.modelo, {
@@ -411,8 +450,12 @@ def resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, parametros):
         'duras_iniciales': e['duras_construccion'],
         'costo_final': e['costo_final'],
         'duras_finales': e['duras_finales'],
+        'ventanas_iniciales': e['ventanas_construccion'],   # None sin ventanas en f(x)
+        'ventanas_finales': e['ventanas_finales'],
         'desglose': desglose(motor.modelo),
         'pasos': e['pasos'],
+        'pasos_factibilidad': e.get('pasos_factibilidad'),   # con ventanas: pasos de cada fase
+        'pasos_ventanas': e.get('pasos_ventanas'),
         'pasos_por_s': round(e['pasos'] / t['busqueda']) if t['busqueda'] > 0 else None,
         'motivo_parada': e['motivo_parada'],
         'tiempos_ms': {k: ms(v) for k, v in t.items()},
@@ -444,6 +487,8 @@ def resolver_modelo(solver, tiempo_max, peso_ventanas, hilos):
         'duras_iniciales': None,
         'costo_final': costo,
         'duras_finales': duras,
+        'ventanas_iniciales': None,
+        'ventanas_finales': inst.ventanas if inst and peso_ventanas else None,
         'desglose': desglose(inst) if inst else None,
         'pasos': None,
         'pasos_por_s': None,
@@ -467,6 +512,8 @@ def resolver(cuerpo):
     tiempo_max = _numero(cuerpo.get('tiempo_max'), 20, 0.1, TIEMPO_MAX_TOPE)
     max_pasos = _numero(cuerpo.get('max_pasos'), 150000, 1, 10 ** 7, entero=True)
     anio = _numero(cuerpo.get('anio'), D.ANIO_HORARIO, 2000, 2100, entero=True)
+    # Interruptor "Minimizar ventanas docentes": f(x) = 1000 · duras + w_V · ventanas en todos los métodos
+    peso = ModeloHorario.normalizar_peso(_numero(cuerpo.get('peso_ventanas'), 0, 0, 1000))
     nombre = next(m['nombre'] for m in METODOS if m['id'] == metodo)
 
     with instancia_aplicada(cuerpo.get('instancia')):
@@ -474,18 +521,19 @@ def resolver(cuerpo):
             solver = str(cuerpo.get('solver') or 'CP-SAT').upper()
             if solver not in SOLVERS:
                 raise ErrorInstancia(f'Solver desconocido: {solver}')
-            peso = _numero(cuerpo.get('peso_ventanas'), 0, 0, 1000)
             hilos = _numero(cuerpo.get('hilos'), None, 1, 64, entero=True)
             horario, modelo, r = resolver_modelo(solver, tiempo_max, peso, hilos)
             nombre = f'{nombre} · {solver}'
         else:
-            horario, modelo, r = resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, cuerpo.get('parametros'))
+            horario, modelo, r = resolver_heuristico(metodo, semilla, tiempo_max, max_pasos, cuerpo.get('parametros'),
+                                                     peso)
 
         resultado = {
             'metodo': metodo, 'nombre': nombre,
             'tipo': next(m['tipo'] for m in METODOS if m['id'] == metodo),
             'semilla': None if metodo == 'modelo' else semilla,
             'tiempo_max': tiempo_max, 'max_pasos': max_pasos,
+            'peso_ventanas': peso,
             'editada': cuerpo.get('instancia') is not None,
             'franjas_fijas': D.FRANJAS_FIJAS,
             **r,

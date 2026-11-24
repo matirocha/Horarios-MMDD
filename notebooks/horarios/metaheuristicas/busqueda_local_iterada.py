@@ -21,7 +21,7 @@ iteración.
 """
 
 from ..mejora import Metaheuristica
-from .vecindario import mejor_movimiento, perturbar, vecindario
+from .vecindario import descenso, perturbar
 
 
 class BusquedaLocalIterada(Metaheuristica):
@@ -38,21 +38,8 @@ class BusquedaLocalIterada(Metaheuristica):
         self.vecindario = vecindario           # 'conflictos' o 'completo' (ver vecindario.py)
 
     def busqueda_local(self, modelo, rng, seg, paso):
-        """Descenso de mayor pendiente desde la solución actual. Retorna (paso, motivo de parada o None)."""
-        laterales = 0
-        while True:
-            motivo = self.parada_comun(modelo, seg)
-            if motivo is None and paso >= self.max_pasos:
-                motivo = 'max_pasos'
-            if motivo:
-                return paso, motivo
-            elegido, delta = mejor_movimiento(modelo, vecindario(modelo, self.vecindario), rng)
-            if elegido is None or delta > 0 or (delta == 0 and laterales >= self.laterales):
-                return paso, None   # óptimo local
-            laterales = laterales + 1 if delta == 0 else 0
-            modelo.mover(*elegido)
-            seg.registrar(paso, modelo)
-            paso += 1
+        """Descenso de mayor pendiente desde la solución actual (vecindario.descenso). Retorna (paso, motivo de parada o None)."""
+        return descenso(self, modelo, rng, seg, paso, self.laterales, self.vecindario)
 
     def _buscar(self, modelo, rng, seg):
         paso, motivo = self.busqueda_local(modelo, rng, seg, 0)

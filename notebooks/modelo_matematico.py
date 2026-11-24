@@ -473,8 +473,12 @@ class ModeloMatematico:
         return self.resultado
 
     def a_modelo_horario(self):
-        """Carga la solución en un ModeloHorario (recalcula su costo incremental)."""
+        """
+        Carga la solución en un ModeloHorario (recalcula su costo incremental). Con w_V > 0 su
+        f(x) incluye las ventanas, igual que en las metaheurísticas: 1000 · H + w_V · V.
+        """
         inst = self.instancia
+        inst.peso_ventanas = inst.normalizar_peso(self.peso_ventanas)
         pos = {sid: inst.pos[sid] for sid, s in enumerate(inst.ses) if s['fijo']}
         for l, lec in enumerate(self.lecciones):
             c = lec['curso']

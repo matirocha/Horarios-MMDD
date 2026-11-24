@@ -279,7 +279,8 @@ Deben cumplirse en el 100% de los casos para que un horario sea considerado fact
 
 ### 2. Restricciones Blandas / Criterios de Calidad (Soft Constraints)
 * **Porcentaje de bloques dobles y ventanas docentes** *(medidos en la auditoría)*: proporción de horas en pares de 90 minutos y bloques libres intermedios en la jornada de cada docente.
-* **Pendiente de incorporar a la optimización:** hoy la función objetivo no tiene términos blandos. Falta minimizar las ventanas docentes, distribuir las asignaturas de alta carga cognitiva a lo largo de la semana y balancear la carga diaria de cada curso.
+* **Ventanas docentes en la optimización (opcional):** con `--peso-ventanas` > 0 (o el interruptor **Minimizar ventanas docentes** del Prototipo 2) todos los métodos minimizan además las ventanas docentes (ver "Función objetivo").
+* **Pendiente de incorporar a la optimización:** distribuir las asignaturas de alta carga cognitiva a lo largo de la semana y balancear la carga diaria de cada curso.
 
 ---
 
@@ -313,7 +314,7 @@ Horarios-MMDD/
 │       └── DISTRIBUCIÓN HORARIA 2026.docx      # Dotación docente y asignación profesor-curso
 ├── notebooks/                                  # Código Python (guía de cada archivo en notebooks/README.md)
 │   ├── generador_horarios.py                   # Punto de entrada: genera el horario, Excel y consola
-│   ├── comparar_metaheuristicas.py             # Compara horarios y tiempos de ILS e ITS
+│   ├── comparar_metaheuristicas.py             # Compara horarios y tiempos de las metaheurísticas
 │   ├── modelo_matematico.py                    # Modelo de programación entera (OR-Tools: CP-SAT, SCIP...)
 │   ├── horarios/                               # Paquete con el código del motor, por fases
 │   │   ├── datos.py                            # 1. DatosColegio: parámetros y mallas 2026
@@ -324,7 +325,11 @@ Horarios-MMDD/
 │   │   ├── metaheuristicas/                    # 4. Metaheurísticas de mejora (una por archivo)
 │   │   │   ├── vecindario.py                   #    Vecindario, evaluación y perturbación comunes
 │   │   │   ├── busqueda_local_iterada.py       #    Búsqueda local iterada (ILS)
-│   │   │   └── busqueda_tabu_iterada.py        #    Búsqueda tabú iterada (ITS, por defecto)
+│   │   │   ├── busqueda_tabu_iterada.py        #    Búsqueda tabú iterada (ITS, por defecto)
+│   │   │   ├── recocido_simulado.py            #    Recocido simulado (SA)
+│   │   │   ├── busqueda_vecindario_variable.py #    Búsqueda de vecindario variable (VNS)
+│   │   │   ├── busqueda_adaptativa_vecindario_grande.py  # Vecindarios grandes adaptativa (ALNS)
+│   │   │   └── algoritmo_genetico.py           #    Algoritmo genético (GA)
 │   │   ├── motor.py                            # 5. MotorHorarios: encadena las fases y mide tiempos
 │   │   └── salidas/                            # 6. Trabajo sobre el horario ya generado
 │   │       ├── horario.py                      #    HorarioEscolar: estructura del horario final
@@ -357,7 +362,7 @@ flowchart LR
 
 1. **Recolección y Consolidación:** Verificación y cruce de datos oficiales con la contraparte del colegio (dotación definitiva, electivos y disponibilidad).
 2. **Formalización de Reglas:** Modelamiento formal del problema de programación entera / optimización combinatoria.
-3. **Diseño y Codificación:** Implementación en Python de una heurística constructiva y de dos metaheurísticas de mejora: Búsqueda Local Iterada (ILS) y Búsqueda Tabú Iterada (ITS).
+3. **Diseño y Codificación:** Implementación en Python de una heurística constructiva y de seis metaheurísticas de mejora: Búsqueda Local Iterada (ILS), Búsqueda Tabú Iterada (ITS), Recocido Simulado (SA), Búsqueda de Vecindario Variable (VNS), Búsqueda Adaptativa en Vecindarios Grandes (ALNS) y Algoritmo Genético (GA).
 4. **Calibración y Ajuste:** Afinamiento de parámetros computacionales y ponderaciones de la función de aptitud frente a la escala combinatoria real.
 5. **Validación y Despliegue:** Contraste de horarios generados versus horarios manuales históricos y despliegue en la plataforma web interactiva.
 
@@ -366,9 +371,13 @@ Cada fase está en su propio módulo de `notebooks/horarios/`: el modelo de sesi
 
 1. **Modelo de sesiones:** cada asignatura se descompone en sesiones dobles (90 min, siempre dentro de un par pedagógico) y, si sus horas son impares, una sesión simple. Las franjas de electivos se fijan primero y se comparten entre A y B.
 2. **Construcción voraz:** se ubican primero las sesiones dobles y luego las simples, de la más restringida (co-docencia, docentes con mayor carga, Educación Física) a la menos restringida, en la posición de menor costo.
-3. **Metaheurística de mejora: ILS o ITS (por defecto, ITS).** Las dos repiten el ciclo *búsqueda local → perturbación (k intercambios al azar) → aceptación (la nueva solución reemplaza a la actual si no es peor)* hasta $f(x) = 0$ o el límite de tiempo. Usan el mismo vecindario: todos los intercambios dentro del curso (par por par o bloque por bloque, lo que mantiene la jornada completa) de las sesiones que participan en alguna violación. Se evalúa completo en cada paso. Solo cambia la búsqueda local:
+3. **Metaheurística de mejora: ILS, ITS (por defecto), SA, VNS, ALNS o GA.** Todas usan los mismos movimientos (intercambios de sesiones dentro de un curso) y la misma $f(x)$ (con o sin ventanas docentes, ver "Función objetivo"). ILS e ITS repiten el ciclo *búsqueda local → perturbación (k intercambios al azar) → aceptación (la nueva solución reemplaza a la actual si no es peor)* hasta $f(x) = 0$ o el límite de tiempo. Usan el mismo vecindario: todos los intercambios dentro del curso (par por par o bloque por bloque, lo que mantiene la jornada completa) de las sesiones que participan en alguna violación. Se evalúa completo en cada paso. Solo cambia la búsqueda local:
    * **ILS:** descenso de mayor pendiente; aplica el mejor intercambio mientras baje $f(x)$, con algunos movimientos laterales, y se detiene en el primer óptimo local.
    * **ITS:** búsqueda tabú; aplica el mejor intercambio admisible aunque empeore $f(x)$, con lista tabú de permanencia aleatoria y criterio de aspiración, hasta varios pasos sin mejora.
+   * **SA (recocido simulado):** en cada paso prueba un intercambio al azar de una sesión en conflicto y lo acepta si no empeora $f(x)$ o, si empeora en $\Delta$, con probabilidad $e^{-\Delta/T}$; la temperatura baja de forma geométrica y se recalienta al llegar al mínimo.
+   * **VNS (vecindario variable):** el descenso de ILS con una agitación de $k$ · 2 intercambios al azar; si no mejora, $k + 1$ (hasta $k_{máx} = 10$); si mejora, $k = 1$.
+   * **ALNS (vecindarios grandes adaptativa):** destruye (retira 8 sesiones de 2 cursos: al azar, en conflicto o de un docente con choques) y repara (voraz o *regret*), con operadores elegidos por una ruleta que aprende cuáles funcionan mejor y aceptación de recocido simulado.
+   * **GA (algoritmo genético):** población de 15 construcciones voraces, torneo, cruce uniforme por curso (el hijo hereda la semana completa de cada curso de uno de sus padres), mutación, mejora local de cada hijo (100 intercambios al azar que no empeoran; con 0 es un GA puro) y reemplazo del peor.
 
 Hasta noviembre de 2026 la mejora usaba la heurística Min-Conflicts (una sesión en conflicto al azar por paso) con tabú, ruido y reinicios. Con ese método se generaron las instancias 2027 del 6 de octubre y del 3 de noviembre, que el Prototipo 2 sigue mostrando.
 
@@ -380,14 +389,20 @@ Hasta noviembre de 2026 la mejora usaba la heurística Min-Conflicts (una sesió
 | `metaheuristicas/vecindario.py` | Operadores comunes | Vecindario $N(x)$ (intercambios de las sesiones en conflicto), evaluación incremental, mejor movimiento y perturbación. |
 | `metaheuristicas/busqueda_local_iterada.py` | Metaheurística | **ILS** (Lourenço et al., 2003): descenso de mayor pendiente + perturbación + aceptación "mejor o igual". |
 | `metaheuristicas/busqueda_tabu_iterada.py` | Metaheurística (por defecto) | **ITS** (Misevicius, 2005): búsqueda tabú (lista tabú + aspiración) + perturbación + aceptación "mejor o igual". |
+| `metaheuristicas/recocido_simulado.py` | Metaheurística | **SA** (Kirkpatrick et al., 1983): intercambio al azar + criterio de Metropolis + enfriamiento geométrico con recalentamiento. |
+| `metaheuristicas/busqueda_vecindario_variable.py` | Metaheurística | **VNS** básica (Mladenović y Hansen, 1997): agitación en $N_k$ + descenso + cambio de vecindario. |
+| `metaheuristicas/busqueda_adaptativa_vecindario_grande.py` | Metaheurística | **ALNS** (Ropke y Pisinger, 2006): destrucción y reparación con pesos adaptativos + aceptación de SA. |
+| `metaheuristicas/algoritmo_genetico.py` | Metaheurística | **GA** de estado estacionario (Holland, 1975): torneo + cruce por curso + mutación + mejora local + reemplazo del peor. |
 
 #### Función objetivo
 Todos los métodos minimizan la misma función, calculada de forma incremental en `modelo.py`:
 
-$$f(x) = 1000 \cdot H(x)$$
+$$f(x) = 1000 \cdot H(x) + w_V \cdot V(x)$$
 
 * $H(x)$: violaciones duras (choques de docentes, asignatura repetida en el día, sala de English skills sobre su capacidad y más de un curso de Educación Física en el mismo gimnasio).
-* $f(x) = 0$ es un horario factible. No hay términos blandos: el peso 1000 deja espacio para agregarlos (p. ej. ventanas docentes) con un peso menor, de modo que una sola violación dura siga pesando más que todo el costo blando. Las demás restricciones (cargas, jornada completa, bloques dobles, electivos y jefaturas) se cumplen por construcción.
+* $V(x)$: ventanas docentes (bloques libres entre la primera y la última clase de cada docente cada día, la misma definición de la auditoría y del modelo matemático). Solo cuentan si $w_V$ (`--peso-ventanas`) es mayor que 0; por defecto es 0.
+* Con $w_V = 0$, $f(x) = 0$ es un horario factible. Las demás restricciones (cargas, jornada completa, bloques dobles, electivos y jefaturas) se cumplen por construcción.
+* Con $w_V > 0$: en las metaheurísticas las reglas duras son penalizaciones, así que el peso decide cuántas ventanas "vale" una violación dura. Con $w_V = 1$ una violación (1000) pesa más que todas las ventanas de un horario, y minimizar $f(x)$ equivale a minimizar primero $H$ y después $V$. Por eso las metaheurísticas buscan en **dos fases** (`mejora.py`): primero la misma búsqueda de siempre, solo con $1000 \cdot H$, hasta el primer horario factible (mismos pasos que sin ventanas), y después, con el tiempo que queda, $f(x)$ completa. Con las ventanas desde el principio, los intercambios que no cambian $H$ (los que la búsqueda usa para cruzar mesetas) subían o bajaban una ventana: en la prueba, ILS y VNS dejaron de llegar a un horario factible en 30 s. SA y ALNS miden su temperatura en unidades de $f(x)$, así que en la fase 2 la reescalan por $w_V / 1000$. Como $f(x) = 0$ exigiría cero ventanas, con $w_V > 0$ la búsqueda casi siempre usa todo el tiempo máximo.
 
 #### Modelo matemático (`notebooks/modelo_matematico.py`)
 Formulación de programación lineal entera del mismo problema y con la misma instancia: variables binarias $y_{lp}$ (sesión doble de la lección $l$ en el par $p$) y $z_{lx}$ (sesión simple en la celda $x$), restricciones duras como restricciones y objetivo $\min\, w_V \sum v_{tdb}$ (ventanas docentes, opcional; con $w_V = 0$ solo busca un horario factible). La formulación completa está en el encabezado del archivo. Se resuelve con OR-Tools; la solución se vuelve a evaluar con la función objetivo de las metaheurísticas y con `ValidadorRestricciones`.
@@ -398,7 +413,7 @@ Formulación de programación lineal entera del mismo problema y con la misma in
 | HiGHS | factible | ≈ 0,4 s |
 | SCIP | factible | ≈ 46 s |
 
-Con `--peso-ventanas 1 --tiempo-max 120`, CP-SAT encuentra un horario con **2 ventanas docentes** (cota inferior 1, sin probar optimalidad), contra 115–140 de los horarios de las metaheurísticas (que hoy no minimizan las ventanas).
+Con `--peso-ventanas 1 --tiempo-max 120`, CP-SAT encuentra un horario con **2 ventanas docentes** (cota inferior 1, sin probar optimalidad), contra 107–145 de los horarios de las metaheurísticas sin ventanas en $f(x)$ y 26–104 con `--peso-ventanas 1` y 30 s (ver "Comparar metaheurísticas"). Con Gurobi (19-11-2026): sin ventanas da un horario factible en 0,6 s (131 ventanas); con `--peso-ventanas 1 --tiempo-max 90` llega a 19 ventanas, y con `--peso-ventanas 10` a 23 (objetivo 230), las dos con cota inferior de 1 ventana. Con 30 s llega a 40 ventanas. Como las restricciones duras son restricciones, el objetivo es solo $w_V \sum v$: multiplicarlo por un número positivo no cambia qué horario tiene menos ventanas, así que cualquier $w_V > 0$ tiene el mismo óptimo. La diferencia entre 19 y 23 viene del camino de búsqueda (ninguno de los dos es óptimo), no del peso. En las metaheurísticas, en cambio, el peso sí podría cambiar el resultado, porque compite con las violaciones duras (que ahí son penalizaciones); con $w_V \cdot V < 1000$ tampoco cambia.
 
 ---
 
@@ -427,34 +442,53 @@ Opciones de línea de comandos (los Excel se generan siempre al iniciar):
 | `--curso "3° MEDIO A"` | Muestra el horario de un curso. |
 | `--docente "Inglés 1"` | Muestra el horario de un docente. |
 | `--seed N` | Cambia la semilla del generador (por defecto 3). |
-| `--metaheuristica NOMBRE` | Metaheurística de mejora: `its` (búsqueda tabú iterada, por defecto) o `ils` (búsqueda local iterada). |
-| `--tiempo-max S` | Límite de segundos de la búsqueda (por defecto, sin límite). |
+| `--metaheuristica NOMBRE` | Metaheurística de mejora: `its` (búsqueda tabú iterada, por defecto), `ils` (búsqueda local iterada), `sa` (recocido simulado), `vns` (vecindario variable), `alns` (vecindarios grandes adaptativa) o `ga` (algoritmo genético). |
+| `--tiempo-max S` | Límite de segundos de la búsqueda (por defecto, sin límite; 30 s con `--peso-ventanas`). |
+| `--peso-ventanas W` | Agrega las ventanas docentes a la función objetivo: $f(x) = 1000 \cdot H + W \cdot V$ (por defecto 0, sin ventanas). |
 
 ### Comparar metaheurísticas
-`comparar_metaheuristicas.py` ejecuta ILS e ITS con varias semillas (por defecto 1 a 10) y el mismo presupuesto (por defecto 30 s por búsqueda). Para cada semilla los dos parten de la misma solución inicial (la de la heurística constructiva) y usan el mismo vecindario y la misma perturbación. No genera Excel.
+`comparar_metaheuristicas.py` ejecuta las metaheurísticas (por defecto, las seis) con varias semillas (por defecto 1 a 10) y el mismo presupuesto (por defecto 30 s por búsqueda). Para cada semilla todas parten de la misma solución inicial (la de la heurística constructiva) y usan los mismos movimientos. No genera Excel.
 
 ```bash
 python notebooks/comparar_metaheuristicas.py
 python notebooks/comparar_metaheuristicas.py --semillas 1 2 3 4 5 --tiempo-max 10 --csv resultados.csv
 python notebooks/comparar_metaheuristicas.py --convergencia convergencia.csv   # curvas costo vs. tiempo
+python notebooks/comparar_metaheuristicas.py --peso-ventanas 1 --csv ventanas.csv   # + ventanas docentes en f(x)
 ```
 
-Por ejecución informa si el horario quedó factible, el costo final $f(x)$, los pasos (movimientos aplicados), las iteraciones (perturbaciones), el **tiempo de búsqueda**, el **tiempo hasta la primera solución factible**, el tiempo hasta la mejor solución y los indicadores de la auditoría (ventanas docentes y % de bloques dobles). El resumen ordena los métodos por % de ejecuciones factibles, costo final medio y mediana del tiempo hasta factible. El tiempo se mide en la clase base (`mejora.py`), igual para todos los métodos.
+Por ejecución informa si el horario quedó factible, el costo final $f(x)$, los pasos (movimientos aplicados), las iteraciones (perturbaciones, agitaciones, recalentamientos, destrucciones o hijos, según el método), el **tiempo de búsqueda**, el **tiempo hasta la primera solución factible**, el tiempo hasta la mejor solución y los indicadores de la auditoría (ventanas docentes y % de bloques dobles). El resumen ordena los métodos por % de ejecuciones factibles, costo final medio y mediana del tiempo hasta factible. El tiempo se mide en la clase base (`mejora.py`), igual para todos los métodos.
 
-Resultados de referencia (11-11-2026; semillas 1 a 10, límite de 30 s, un núcleo; CSV en `notebooks/resultados/comparacion_ils_its_2026-11-11.csv`):
+Resultados de referencia (19-11-2026; semillas 1 a 10, límite de 30 s, un núcleo; CSV en `notebooks/resultados/comparacion_metaheuristicas_2026-11-19.csv`; la comparación anterior de ILS e ITS, del 11-11-2026, está en `comparacion_ils_its_2026-11-11.csv`):
 
-| Método | Factibles | Mediana de búsqueda | Media ± desv. | Peor caso | Pasos prom. | Perturbaciones prom. | Ventanas prom. |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **ITS** (búsqueda tabú iterada) | 10 / 10 | 1,4 s | 1,9 ± 1,3 s | 5,4 s | 234 | 0,3 | 125,9 |
-| **ILS** (búsqueda local iterada) | 10 / 10 | 9,3 s | 10,3 ± 5,7 s | 22,2 s | 1 400 | 60 | 132,2 |
+| Método | Factibles | Mediana de búsqueda | Media ± desv. | Peor caso | Pasos prom. | Ventanas prom. |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SA** (recocido simulado) | 10 / 10 | 0,23 s | 0,26 ± 0,07 s | 0,39 s | 2 466 | 126,9 |
+| **GA** (algoritmo genético) | 10 / 10 | 1,16 s | 1,33 ± 0,55 s | 2,75 s | 272 hijos | 123,5 |
+| **ITS** (búsqueda tabú iterada) | 10 / 10 | 1,28 s | 1,76 ± 1,19 s | 4,90 s | 234 | 125,9 |
+| **ALNS** (vecindarios grandes adaptativa) | 10 / 10 | 4,87 s | 6,31 ± 5,51 s | 21,1 s | 2 484 destrucciones | 130,2 |
+| **VNS** (vecindario variable) | 10 / 10 | 6,17 s | 7,99 ± 7,74 s | 29,4 s | 1 305 | 132,8 |
+| **ILS** (búsqueda local iterada) | 10 / 10 | 8,58 s | 9,57 ± 5,22 s | 20,6 s | 1 400 | 132,2 |
 
-Para cada semilla las dos parten de la misma solución inicial de la heurística constructiva (53 a 67 violaciones duras). ITS fue más rápida en las 10 semillas (prueba de Wilcoxon pareada exacta, p ≈ 0,002). Casi siempre llega a $f(x) = 0$ en su primera búsqueda tabú: perturbó en 2 de las 10 semillas. ILS necesita en promedio 60 ciclos de descenso + perturbación, porque cada descenso se detiene en el primer óptimo local. Las dos dejan 92 % de las horas en bloques dobles. Sus ventanas docentes (113 a 145) no se comparan como calidad, porque no están en $f(x)$.
+Para cada semilla todas parten de la misma solución inicial de la heurística constructiva (53 a 67 violaciones duras) y todas llegan a $f(x) = 0$. **SA** fue la más rápida en las 10 semillas: cada paso prueba un solo intercambio al azar (≈ 10 000 pasos por segundo), mientras que ILS, ITS y VNS evalúan todo el vecindario de conflictos en cada paso (≈ 150 pasos por segundo). El **GA** fue más rápido que ITS en 6 de 10 semillas y con menor dispersión; **ALNS** fue más rápida que ILS en 9 de 10 y **VNS** en 7 de 10, pero con peores casos de 21 y 29 s. ITS casi siempre llega a $f(x) = 0$ en su primera búsqueda tabú (perturbó en 2 de las 10 semillas) e ILS necesita en promedio 60 ciclos de descenso + perturbación. Todas dejan 92 % de las horas en bloques dobles. Sus ventanas docentes (107 a 145) no se comparan como calidad, porque no están en $f(x)$: ninguna metaheurística las minimiza.
+
+Con las ventanas docentes en $f(x)$ (`--peso-ventanas 1`, 19-11-2026; semillas 1 a 10, 30 s, las seis comparaciones en paralelo; CSV en `notebooks/resultados/comparacion_ventanas_2026-11-19.csv`):
+
+| Método | Factibles | Ventanas (media de las factibles) | Mín. – máx. | Mejor en | Hasta factible (mediana) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **GA** (algoritmo genético) | 10 / 10 | **31,6** | 26 – 41 | 8 de 10 semillas | 2,3 s |
+| **ALNS** (vecindarios grandes adaptativa) | 9 / 10 | 39,3 | 30 – 46 | 2 de 10 | 7,4 s |
+| **SA** (recocido simulado) | 10 / 10 | 44,4 | 33 – 58 | 1 de 10 | 0,44 s |
+| **VNS** (vecindario variable) | 9 / 10 | 66,7 | 51 – 99 | – | 10,5 s |
+| **ITS** (búsqueda tabú iterada) | 10 / 10 | 73,1 | 47 – 85 | – | 2,2 s |
+| **ILS** (búsqueda local iterada) | 9 / 10 | 73,7 | 53 – 104 | – | 13,7 s |
+
+Sin el término de ventanas, los mismos horarios tienen 107 a 145 ventanas (las de la construcción voraz, 129 en promedio). Con el mismo límite de 30 s, Gurobi con `--peso-ventanas 1` llega a 40 ventanas (cota inferior 1, gap 97,5 %), así que el GA, ALNS y SA dejan menos ventanas que el modelo con ese tiempo; con 90 s Gurobi llega a 19 y CP-SAT con 120 s a 2. Las tres ejecuciones que no llegaron a un horario factible (ILS y VNS con la semilla 6, ALNS con la 7) son los peores casos de la comparación sin ventanas (20,6 s, 29,4 s y 21,1 s hasta factible): con el conteo de ventanas la fase 1 es ≈ 25 % más lenta y las seis comparaciones corrieron en paralelo, así que pasaron de 30 s. Los tiempos de esta tabla, por eso, no se comparan con los de la tabla sin ventanas.
 
 Cómo decidir qué método es mejor:
 1. **Eficacia:** % de semillas que llegan a 0 violaciones duras y costo final medio (con el mismo límite de tiempo).
 2. **Eficiencia:** mediana del tiempo hasta la primera solución factible (la mediana resiste ejecuciones atípicas) y peor caso.
 3. **Robustez:** desviación estándar de los tiempos entre semillas.
-4. **Calidad secundaria:** ventanas docentes y % de bloques dobles. Mientras no estén en la función objetivo, sus diferencias son casuales; para compararlos hay que agregarlos a $f(x)$ (`modelo.py`).
+4. **Calidad secundaria:** ventanas docentes y % de bloques dobles. Las ventanas solo se comparan como calidad con `--peso-ventanas` > 0 (si no, no están en $f(x)$ y sus diferencias son casuales); el % de bloques dobles, para compararlo, habría que agregarlo a $f(x)$ (`modelo.py`).
 5. Con 10 a 30 semillas, las diferencias por semilla se pueden contrastar con una prueba pareada de Wilcoxon (`scipy.stats.wilcoxon`) y las curvas de `--convergencia` muestran cuál baja el costo más rápido.
 
 Para agregar una metaheurística nueva: crear un archivo en `notebooks/horarios/metaheuristicas/` con una subclase de `Metaheuristica` (`horarios/mejora.py`; instrucciones en `metaheuristicas/__init__.py`) que implemente `_buscar(modelo, rng, seg)` usando los operadores de `metaheuristicas/vecindario.py`, revisar `self.parada_comun(modelo, seg)` en cada paso, llamar a `seg.registrar(paso, modelo)` después de cada movimiento, y registrarla en `METAHEURISTICAS` de `metaheuristicas/__init__.py`. Queda disponible en `--metaheuristica` y en el script de comparación, con sus tiempos medidos igual que los demás.

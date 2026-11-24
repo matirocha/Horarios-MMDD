@@ -11,11 +11,12 @@ menos restringida, cada una en la posición libre de menor costo:
   2. Para cada sesión se prueban sus posiciones libres (pares pedagógicos para las
      dobles, bloques sueltos para las simples) y se elige la de menor aumento de la
      función objetivo (ver ModeloHorario). Si una posición no agrega costo se toma de
-     inmediato.
+     inmediato (salvo con ventanas en f(x): ahí una posición puede bajar el costo,
+     al cerrar una ventana, y se revisan todas).
 
 Es una heurística: decide una vez cada sesión y nunca la reconsidera. El resultado es
 un horario completo (cada curso cubre su malla y su jornada), pero puede tener
-violaciones duras que luego reparan las metaheurísticas (metaheuristicas/: ILS e ITS).
+violaciones duras que luego reparan las metaheurísticas (metaheuristicas/).
 """
 
 from ..datos import DatosColegio
@@ -46,12 +47,13 @@ class ConstruccionVoraz:
                 opciones = [(x,) for x, v in modelo.celda[c].items() if v is None]
             mejor, mejor_delta = None, None
             rng.shuffle(opciones)
+            con_ventanas = modelo.minimiza_ventanas   # una posición puede bajar f(x) al cerrar una ventana
             for celdas in opciones:
                 delta = modelo.registrar(sid, celdas, +1)
                 modelo.registrar(sid, celdas, -1)
                 if mejor_delta is None or delta < mejor_delta:
                     mejor, mejor_delta = celdas, delta
-                    if delta == 0:
+                    if delta == 0 and not con_ventanas:
                         break
             if mejor is None:
                 raise RuntimeError(f"No hay espacio en la jornada de {c} para {s['asig']}")

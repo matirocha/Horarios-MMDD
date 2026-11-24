@@ -752,7 +752,7 @@ def main():
                         help='Exporta solo ese año (por defecto, ambos)')
     parser.add_argument('--seed', type=int, default=3, help='Semilla del generador para 2027 (default: 3)')
     parser.add_argument('--metaheuristica', choices=sorted(METAHEURISTICAS), default=POR_DEFECTO,
-                        help=f'Metaheurística de mejora para 2027: ils o its (default: {POR_DEFECTO})')
+                        help=f'Metaheurística de mejora para 2027: ils, its, sa, vns, alns o ga (default: {POR_DEFECTO})')
     parser.add_argument('--importar', metavar='ARCHIVO',
                         help='En vez de generar, agrega como instancia un horario guardado (.js o .json)')
     parser.add_argument('--nombre', help='Nombre de la instancia en Configuración (ej.: "Horario del 6 de octubre")')

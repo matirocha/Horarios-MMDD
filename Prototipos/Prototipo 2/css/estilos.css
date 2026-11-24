@@ -1289,7 +1289,7 @@ html:not(.con-anio) body > :not(.menu):not(.config):not(script) { visibility: hi
    ====================================================================== */
 
 /* Paleta categórica de los métodos (validada para daltonismo en claro y oscuro):
-   1 Min-Conflicts · 2 tabú · 3 ILS · 4 híbrido · 5–8 solvers del modelo · 0 voraz */
+   1 ILS · 2 ITS · 3 SA · 4 VNS · 5 ALNS · 6 GA · 7 Gurobi · 8 CP-SAT · 0 voraz, HiGHS, SCIP y CBC */
 :root {
   --serie-0: oklch(0.55 0.016 262);
   --serie-1: #2a78d6; --serie-2: #eb6834; --serie-3: #1baf7a; --serie-4: #eda100;
@@ -1299,13 +1299,13 @@ html:not(.con-anio) body > :not(.menu):not(.config):not(script) { visibility: hi
   :root:not([data-theme="light"]) {
     --serie-0: oklch(0.66 0.012 262);
     --serie-1: #3987e5; --serie-2: #d95926; --serie-3: #199e70; --serie-4: #c98500;
-    --serie-5: #d55181; --serie-6: #008300; --serie-7: #9085e9; --serie-8: #e66767;
+    --serie-5: #d55181; --serie-6: #0ca30c; --serie-7: #9085e9; --serie-8: #e66767;
   }
 }
 :root[data-theme="dark"] {
   --serie-0: oklch(0.66 0.012 262);
   --serie-1: #3987e5; --serie-2: #d95926; --serie-3: #199e70; --serie-4: #c98500;
-  --serie-5: #d55181; --serie-6: #008300; --serie-7: #9085e9; --serie-8: #e66767;
+  --serie-5: #d55181; --serie-6: #0ca30c; --serie-7: #9085e9; --serie-8: #e66767;
 }
 
 /* Botón de la barra y señal del modo activo */
@@ -1706,6 +1706,17 @@ input[type="number"].dev-input { width: 9rem; font-variant-numeric: tabular-nums
 @media (prefers-reduced-motion: reduce) {
   .dev-interruptor-riel, .dev-interruptor-riel > span { transition: none; }
 }
+.dev-interruptor:disabled { cursor: default; opacity: .55; }
+.dev-interruptor:disabled:hover .dev-interruptor-riel { box-shadow: none; }
+
+/* Interruptor "Minimizar ventanas docentes" (Resolver y Comparar) y su peso */
+.dev-ventanas { margin-bottom: 1rem; }
+.dev-ventanas-peso { flex-direction: row; align-items: center; gap: .55rem; }
+.dev-ventanas-peso .dev-input { width: 6rem; }
+.dev-ventanas-nota { flex-basis: 100%; margin: 0; max-width: 78ch; }
+.dev-ventanas-nota sub, .dev-campo > span sub { text-transform: none; }
+.dev-ventanas-peso-ayuda summary { cursor: pointer; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.dev-ventanas-peso-ayuda .nota { margin: .4rem 0 0; }
 .dev-franjas-resultado { margin-top: 1rem; }
 .dev-franjas-resultado h3 { font-size: var(--t-sm); font-weight: 800; color: var(--ink); margin-bottom: .5rem; }
 

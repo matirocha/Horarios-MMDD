@@ -20,7 +20,7 @@ Funciona abriendo `index.html` directamente en el navegador, sin instalar nada n
 
 ### Configuración: instancias generadas del 2027
 
-El botón de la esquina superior derecha (también en el menú de inicio) abre **Configuración**, con
+El botón de la esquina superior derecha de la barra del horario (no está en el menú de inicio) abre **Configuración**, con
 el selector de instancias generadas del horario 2027. Cada instancia muestra su método, semilla,
 fecha, si es factible, sus ventanas docentes y bloques. La elegida pasa a ser el 2027 de todas las
 vistas, de la tarjeta del menú y de los documentos que se descargan, y se recuerda en el navegador.
@@ -32,7 +32,7 @@ vistas, de la tarjeta del menú y de los documentos que se descargan, y se recue
 | Horario del 3 de noviembre | Semilla 3 con el motor de noviembre (commits `a554782` a `1159c14`, sin el Patio: f(x) = 1000·H). | 130 |
 
 Las dos son factibles y se generaron con el método anterior a noviembre de 2026: construcción voraz +
-Min-Conflicts con tabú, ruido y reinicios (hoy el motor usa ILS o ITS; las instancias nuevas lo indican). Cambian porque la función objetivo cambió y la búsqueda tomó otro camino con la misma semilla.
+Min-Conflicts con tabú, ruido y reinicios (hoy el motor usa ILS, ITS, SA, VNS, ALNS o GA; las instancias nuevas lo indican). Cambian porque la función objetivo cambió y la búsqueda tomó otro camino con la misma semilla.
 
 Para regenerar los datos y recargar la página:
 
@@ -135,8 +135,31 @@ entre visitas). Con el modo activo:
 | **Docentes** | Agregar, renombrar, cambiar de departamento y quitar docentes. Al quitar uno se elige quién se queda con sus clases, jefaturas y electivos. Muestra la carga en grilla de cada docente frente a los 42 bloques de la semana. |
 | **Asignación** | Por curso, quién dicta cada asignatura (dos docentes en la co-docencia) y el profesor/a jefe; la Orientación sigue a la jefatura. Las horas y jornadas no se editan. |
 | **Electivos** | Nombre, sección, docente y sala de cada electivo de las 3 franjas de 3° y 4° medio; agregar o quitar electivos. No deja poner a un docente en dos electivos de la misma franja. El interruptor **Franjas de electivos fijas** decide si las franjas quedan en los bloques del Excel 2026 (encendido, como en la base) o si el solver elige sus 3 bloques dobles (apagado: días distintos y los mismos para A y B). |
-| **Resolver** | Resuelve la instancia base o la editada con el método elegido: las metaheurísticas **búsqueda local iterada (ILS)** o **búsqueda tabú iterada (ITS)**, que parten de la heurística constructiva voraz (con sus parámetros), o el modelo matemático (**Gurobi** por defecto; también CP-SAT, HiGHS, SCIP o CBC). Explica qué hace cada método. Con franjas móviles muestra los bloques que eligió el solver. Muestra f(x) inicial y final, tiempos por fase, convergencia y la auditoría, y permite **ver el resultado en el visualizador** (solo en esa pestaña del navegador; desde ahí se descargan sus documentos) o descargarlo con el formato de los datos de la página (luego `exportar_datos.py --importar` lo agrega como instancia de Configuración). En **Ejecuciones de esta sesión** (las de Resolver y las de Comparar) cada fila tiene **Ver en el visualizador**: el horario de cada ejecución queda guardado en el navegador (IndexedDB) mientras la pestaña esté abierta, así que se puede abrir cualquiera aunque se haya recargado la página. Si un horario no quedó guardado, el botón lo vuelve a calcular con la misma configuración y lo abre (con una instancia editada, solo si sigue igual); el botón **Resolver** junto al aviso *Vuelve a resolver…* hace lo mismo con el último resultado. |
-| **Comparar** | Ejecuta los métodos elegidos con varias semillas y el mismo presupuesto (el modelo se repite tantas veces como semillas) y compara factibilidad, f(x) inicial y final, tiempo de ejecución (mediana, media ± desviación, hasta factible), pasos, ventanas y % de bloques dobles. Incluye gráficos de tiempos, función objetivo y convergencia, y descarga en CSV. |
+| **Resolver** | Resuelve la instancia base o la editada con el método elegido: las metaheurísticas **búsqueda local iterada (ILS)**, **búsqueda tabú iterada (ITS)**, **recocido simulado (SA)**, **búsqueda de vecindario variable (VNS)**, **búsqueda adaptativa en vecindarios grandes (ALNS)** o **algoritmo genético (GA)**, que parten de la heurística constructiva voraz (cada una con sus parámetros), o el modelo matemático (**Gurobi** por defecto; también CP-SAT, HiGHS, SCIP o CBC). Explica qué hace cada método. Con el interruptor **Minimizar ventanas docentes** (también en Comparar), todos los métodos minimizan además las ventanas docentes, con el peso w<sub>V</sub> que se elija (ver más abajo); apagado, minimizan solo las violaciones duras. Con franjas móviles muestra los bloques que eligió el solver. Muestra f(x) inicial y final, tiempos por fase, convergencia y la auditoría, y permite **ver el resultado en el visualizador** (solo en esa pestaña del navegador; desde ahí se descargan sus documentos) o descargarlo con el formato de los datos de la página (luego `exportar_datos.py --importar` lo agrega como instancia de Configuración). En **Ejecuciones de esta sesión** (las de Resolver y las de Comparar) cada fila tiene **Ver en el visualizador**: el horario de cada ejecución queda guardado en el navegador (IndexedDB) mientras la pestaña esté abierta, así que se puede abrir cualquiera aunque se haya recargado la página. Si un horario no quedó guardado, el botón lo vuelve a calcular con la misma configuración y lo abre (con una instancia editada, solo si sigue igual); el botón **Resolver** junto al aviso *Vuelve a resolver…* hace lo mismo con el último resultado. |
+| **Comparar** | Ejecuta los métodos elegidos con varias semillas y el mismo presupuesto (el modelo se repite tantas veces como semillas) y compara factibilidad, f(x) inicial y final, tiempo de ejecución (mediana, media ± desviación, hasta factible), pasos, ventanas y % de bloques dobles. Tiene su propio interruptor **Minimizar ventanas docentes**: encendido, la tabla destaca el método con menos ventanas (todos usan el tiempo máximo) y f(x) se grafica en escala logarítmica. Incluye gráficos de tiempos, función objetivo y convergencia, y descarga en CSV. |
+
+**Minimizar ventanas docentes y su peso w<sub>V</sub>.** Con el interruptor encendido, todos los métodos minimizan
+f(x) = 1000 · violaciones duras + w<sub>V</sub> · ventanas docentes. Las metaheurísticas lo hacen en dos fases: primero
+la búsqueda de siempre hasta el primer horario sin violaciones duras (mismos pasos que con el interruptor apagado) y
+después, con el tiempo que queda, bajan las ventanas; como f(x) = 0 exigiría cero ventanas, casi siempre usan todo el
+tiempo máximo. El resultado muestra los pasos de cada fase y las ventanas con que partió la búsqueda. En las semillas 1
+a 10 con 30 s, el GA deja 31,6 ventanas en promedio, ALNS 39,3 y SA 44,4 (sin el interruptor, unas 130); Gurobi, con
+30 s, 40 (detalle en el README del repositorio). En las metaheurísticas el peso solo importa frente a las violaciones
+duras, que ahí son penalizaciones: con w<sub>V</sub> = 1 una violación (1000) pesa más que todas las ventanas de un
+horario y el resultado no cambia con otro peso mientras w<sub>V</sub> · ventanas < 1000.
+
+En el modelo, con el interruptor apagado (w<sub>V</sub> = 0) solo se busca un horario que
+cumpla las restricciones duras (su objetivo es constante), igual que las metaheurísticas, y Gurobi lo resuelve en
+menos de un segundo. Encendido, el objetivo pasa a ser min w<sub>V</sub> · Σ v<sub>tdb</sub>, donde
+v<sub>tdb</sub> = 1 si el docente t tiene libre el bloque b del día d entre dos de sus clases (una *ventana*, la misma
+definición de la Auditoría). Las violaciones duras siguen siendo restricciones (no se cambian por menos ventanas), así
+que el peso no compite con nada: **cualquier valor positivo lleva al mismo horario óptimo**, y solo escala el valor del
+objetivo (w<sub>V</sub> = 10 informa 10 veces las ventanas). Lo que cambia es la dificultad: el modelo pasa de 7010 a 11 116
+variables (1122 son las ventanas posibles v<sub>tdb</sub>; el resto, auxiliares) y de 3492 a 10 212 restricciones, y
+deja de ser un problema de factibilidad para ser uno de optimización. Por ejemplo, con Gurobi y 90 s
+(noviembre de 2026): w<sub>V</sub> = 0 da un horario factible en 0,6 s con 131 ventanas; w<sub>V</sub> = 1 llega a 19
+ventanas y w<sub>V</sub> = 10 a 23 (230 / 10), las dos con cota inferior de 1 ventana y sin probar optimalidad (las
+diferencias entre 19 y 23 vienen del camino de búsqueda, no del peso).
 
 Los docentes, departamentos, salas y cursos se eligen con un selector emergente (fichas agrupadas,
 búsqueda y teclado), como el menú *Horario de* de Cursos.

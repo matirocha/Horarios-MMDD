@@ -7,7 +7,8 @@
    (?anio=2027) para que al recargar se entre directo. El botón de la barra superior
    vuelve a abrir este menú. Las animaciones usan GSAP si está disponible.
    El 2027 tiene varias instancias generadas (datos/instancias_2027.js): el panel de
-   Configuración (esquina superior derecha) elige cuál se carga.
+   Configuración (esquina superior derecha de la barra del horario; no está en este menú)
+   elige cuál se carga.
    ========================================================================== */
 (() => {
   'use strict';
@@ -378,7 +379,7 @@
   // ===========================================================================
   // ABRIR Y CERRAR
   // ===========================================================================
-  // Configuración queda disponible sobre el menú (no se vuelve inert)
+  // El panel de Configuración no se vuelve inert (su botón está en la barra, no en el menú)
   const fueraDelMenu = () => [...document.body.children].filter(el => el !== menu && el.id !== 'config' && el.tagName !== 'SCRIPT');
 
   function mostrar({ completa }) {

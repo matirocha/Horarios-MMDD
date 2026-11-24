@@ -10,7 +10,7 @@
           Docentes    agregar, quitar (reasignando sus clases) y renombrar docentes.
           Asignación  quién dicta cada asignatura de cada curso y la jefatura.
           Electivos   nombre, sección, docente y sala de los electivos de 3° y 4° medio.
-          Resolver    ejecuta un método (ILS, ITS o modelo matemático)
+          Resolver    ejecuta un método (ILS, ITS, SA, VNS, ALNS, GA o modelo matemático)
                       sobre la instancia editada.
           Comparar    varias semillas por método: tiempos de ejecución y función objetivo.
 
@@ -150,6 +150,10 @@
   const METODOS_LOCAL = [
     { id: 'ils', nombre: 'Búsqueda local iterada (ILS)', tipo: 'metaheurística', descripcion: 'Construcción voraz y luego: descenso de mayor pendiente hasta un óptimo local, perturbación (intercambios al azar) y aceptación de la nueva solución si no es peor.', parametros: [] },
     { id: 'its', nombre: 'Búsqueda tabú iterada (ITS)', tipo: 'metaheurística', descripcion: 'Construcción voraz y luego: búsqueda tabú (acepta el mejor intercambio admisible aunque empeore, con lista tabú y aspiración), perturbación y aceptación. Método por defecto.', parametros: [] },
+    { id: 'sa', nombre: 'Recocido simulado (SA)', tipo: 'metaheurística', descripcion: 'Construcción voraz y luego: en cada paso un intercambio al azar de una sesión en conflicto, que se acepta si no empeora o, si empeora, con probabilidad exp(−Δ/T); la temperatura T baja de a poco y se recalienta al llegar al mínimo.', parametros: [] },
+    { id: 'vns', nombre: 'Búsqueda de vecindario variable (VNS)', tipo: 'metaheurística', descripcion: 'Construcción voraz y luego: agitación con k · 2 intercambios al azar, descenso de mayor pendiente y cambio de vecindario: si mejora vuelve a k = 1; si no, agita más fuerte (k + 1, hasta k_max).', parametros: [] },
+    { id: 'alns', nombre: 'Búsqueda adaptativa en vecindarios grandes (ALNS)', tipo: 'metaheurística', descripcion: 'Construcción voraz y luego: retira varias sesiones de algunos cursos y las vuelve a ubicar (destrucción y reparación), con operadores elegidos por una ruleta que aprende cuáles funcionan mejor, y aceptación de recocido simulado.', parametros: [] },
+    { id: 'ga', nombre: 'Algoritmo genético (GA)', tipo: 'metaheurística', descripcion: 'Población de horarios (construcciones voraces): selección por torneo, cruce que hereda la semana de cada curso de uno de los padres, mutación, mejora local de cada hijo y reemplazo del peor.', parametros: [] },
     { id: 'modelo', nombre: 'Modelo matemático', tipo: 'modelo exacto', descripcion: 'Programación lineal entera (Gurobi u OR-Tools): las restricciones duras van como restricciones.', parametros: [] },
   ];
   const METODO_DEFECTO = 'its';
@@ -161,19 +165,29 @@
 
   // Qué hace cada método, para la explicación de la sección Resolver
   const EXPLICACION = [
-    ['voraz', 'Heurística constructiva voraz (solución inicial)', 'Es el primer paso de ILS y de ITS. Arma el horario de una pasada: ordena las sesiones de la más difícil a la más fácil y pone cada una donde agrega menos conflictos. Queda completo, pero con unas 50 violaciones que reparan las metaheurísticas. Las dos parten de la misma solución inicial con la misma semilla.'],
+    ['voraz', 'Heurística constructiva voraz (solución inicial)', 'Es el primer paso de todas las metaheurísticas. Arma el horario de una pasada: ordena las sesiones de la más difícil a la más fácil y pone cada una donde agrega menos conflictos. Queda completo, pero con unas 50 violaciones que reparan las metaheurísticas. Todas parten de la misma solución inicial con la misma semilla (el GA, además, arma con ella el resto de su población).'],
     ['ils', 'Búsqueda local iterada (ILS)', 'Repite tres pasos: búsqueda local (descenso de mayor pendiente: en cada paso revisa todos los intercambios de las sesiones en conflicto y aplica el mejor si baja f(x), hasta un óptimo local), perturbación (varios intercambios al azar) y aceptación (la nueva solución reemplaza a la actual si no es peor).'],
     ['its', 'Búsqueda tabú iterada (ITS)', 'Igual que ILS, pero su búsqueda local es una búsqueda tabú: aplica el mejor intercambio aunque empeore f(x), para seguir más allá de los óptimos locales, y prohíbe por unos pasos devolver las sesiones movidas a su lugar anterior (lista tabú), salvo que eso mejore la mejor solución encontrada (aspiración). Si pasan varios pasos sin mejorar, perturba y vuelve a empezar.'],
-    ['modelo', 'Modelo matemático', 'No busca paso a paso: escribe el problema completo como programación lineal entera (variables 0/1 de qué sesión va en qué bloque) y un solver (Gurobi o los de OR-Tools) lo resuelve de forma exacta. Si existe un horario factible lo encuentra, y si no existe lo demuestra.'],
+    ['sa', 'Recocido simulado (SA)', 'En vez de revisar todos los intercambios como ILS e ITS, en cada paso prueba uno solo al azar (de una sesión en conflicto). Si no empeora f(x) lo acepta; si empeora en Δ, lo acepta con probabilidad exp(−Δ/T). La temperatura T parte alta (acepta casi todo y explora) y baja de a poco (al final solo acepta mejoras); si llega al mínimo sin terminar, se recalienta desde la mejor solución. Cada paso es muy barato, así que hace miles por segundo.'],
+    ['vns', 'Búsqueda de vecindario variable (VNS)', 'Parecida a ILS (agitación + el mismo descenso), pero la intensidad de la agitación cambia de forma sistemática: parte con pocos intercambios al azar (k = 1) y, cada vez que el descenso no mejora la solución, agita más fuerte (k + 1, hasta k_max). Cuando mejora, vuelve a k = 1. Así busca cerca de las buenas soluciones y se aleja solo cuando se estanca.'],
+    ['alns', 'Búsqueda adaptativa en vecindarios grandes (ALNS)', 'En cada iteración destruye una parte del horario (retira varias sesiones de algunos cursos: al azar, las que están en conflicto o las de un docente con choques) y la repara (las vuelve a ubicar de forma voraz o por "arrepentimiento": primero la que más perdería si se posterga). Una ruleta elige los operadores y les sube el peso a los que dan mejores resultados. Acepta las soluciones peores con el criterio del recocido simulado.'],
+    ['ga', 'Algoritmo genético (GA)', 'Trabaja con una población de horarios. Elige dos padres por torneo, los cruza (el hijo hereda la semana completa de cada curso de uno de los dos), lo muta (intercambios al azar), lo mejora con intercambios al azar que no empeoran (mejora local; con 0 es un GA puro) y, si no es peor que el peor de la población, lo reemplaza. El cruce por curso mantiene completa la jornada de cada curso.'],
+    ['modelo', 'Modelo matemático', 'No busca paso a paso: escribe el problema completo como programación lineal entera (variables 0/1 de qué sesión va en qué bloque) y un solver (Gurobi o los de OR-Tools) lo resuelve de forma exacta. Si existe un horario factible lo encuentra, y si no existe lo demuestra. Sin el interruptor "Minimizar ventanas docentes" solo busca un horario factible (por eso tarda menos de un segundo); con él, además minimiza las ventanas docentes, que es mucho más difícil.'],
   ];
 
-  // Color fijo por método (sigue a la entidad, no al orden): --serie-1 … --serie-8 en estilos.css
-  const SERIE = { ils: 3, its: 4, 'modelo:GUROBI': 5, 'modelo:CP-SAT': 6, 'modelo:HIGHS': 7, 'modelo:SCIP': 8, 'modelo:CBC': 0, voraz: 1 };
+  // Color fijo por método (sigue a la entidad, no al orden): --serie-1 … --serie-8 en estilos.css, asignados
+  // en el orden de ORDEN_CLAVES para que métodos vecinos en tablas y leyendas tengan colores vecinos de la
+  // paleta validada. La paleta tiene 8 colores: HiGHS, SCIP y CBC (poco usados) comparten el gris de
+  // --serie-0 con la construcción voraz y se distinguen por su nombre en leyendas y tablas.
+  const SERIE = { ils: 1, its: 2, sa: 3, vns: 4, alns: 5, ga: 6, 'modelo:GUROBI': 7, 'modelo:CP-SAT': 8,
+    'modelo:HIGHS': 0, 'modelo:SCIP': 0, 'modelo:CBC': 0, voraz: 0 };
   const colorDe = clave => `var(--serie-${SERIE[clave] ?? 0})`;
   const claveDe = r => (r.metodo === 'modelo' ? `modelo:${(r.parametros && r.parametros.solver) || 'CP-SAT'}` : r.metodo);
-  // 'voraz' es la solución inicial de las dos metaheurísticas (no se ejecuta como método aparte)
+  // 'voraz' es la solución inicial de las metaheurísticas (no se ejecuta como método aparte)
   const CORTO = { voraz: ['Construcción voraz', 'Voraz'], ils: ['Búsqueda local iterada (ILS)', 'ILS'],
-    its: ['Búsqueda tabú iterada (ITS)', 'ITS'] };
+    its: ['Búsqueda tabú iterada (ITS)', 'ITS'], sa: ['Recocido simulado (SA)', 'SA'],
+    vns: ['Búsqueda de vecindario variable (VNS)', 'VNS'], alns: ['Vecindarios grandes adaptativa (ALNS)', 'ALNS'],
+    ga: ['Algoritmo genético (GA)', 'GA'] };
   function nombreClave(clave, estrecho = false) {
     if (clave.startsWith('modelo:')) {
       const s = NOMBRE_SOLVER[clave.slice(7)] || clave.slice(7);
@@ -181,7 +195,7 @@
     }
     return (CORTO[clave] || [clave, clave])[estrecho ? 1 : 0];
   }
-  const ORDEN_CLAVES = ['ils', 'its', 'modelo:GUROBI', 'modelo:CP-SAT', 'modelo:HIGHS', 'modelo:SCIP', 'modelo:CBC'];
+  const ORDEN_CLAVES = ['ils', 'its', 'sa', 'vns', 'alns', 'ga', 'modelo:GUROBI', 'modelo:CP-SAT', 'modelo:HIGHS', 'modelo:SCIP', 'modelo:CBC'];
 
   const MOTIVOS = {
     costo_cero: 'llegó a f(x) = 0', tiempo_max: 'se agotó el tiempo máximo', max_pasos: 'se agotaron los pasos',
@@ -880,27 +894,34 @@
 
   const R = Object.assign({
     metodo: METODO_DEFECTO, semilla: 3, tiempo_max: 20, max_pasos: 150000,
-    solver: 'GUROBI', peso_ventanas: 0, hilos: '', parametros: {}, usarBase: false, solverElegido: false,
+    solver: 'GUROBI', ventanas: false, peso_ventanas: 1, hilos: '', parametros: {}, usarBase: false, solverElegido: false,
   }, leerJSON(CLAVES.resolver) || {}, { ejecutando: false, resultado: null, datos: null, error: null, inicio: 0 });
+  // Antes el peso era solo del modelo y 0 quería decir "sin ventanas": ahora eso lo decide el interruptor
+  if (!(Number(R.peso_ventanas) > 0)) R.peso_ventanas = 1;
   const guardarR = () => guardar(CLAVES.resolver, JSON.stringify({
     metodo: R.metodo, semilla: R.semilla, tiempo_max: R.tiempo_max, max_pasos: R.max_pasos,
-    solver: R.solver, peso_ventanas: R.peso_ventanas, hilos: R.hilos, parametros: R.parametros,
+    solver: R.solver, ventanas: R.ventanas, peso_ventanas: R.peso_ventanas, hilos: R.hilos, parametros: R.parametros,
     usarBase: R.usarBase, solverElegido: R.solverElegido,
   }));
 
   const C = Object.assign({
     metodos: ['ils', 'its'],
     solvers: ['GUROBI'], desde: 1, hasta: 5, tiempo_max: 30, max_pasos: 150000, usarBase: false, solversElegidos: false,
+    ventanas: false, peso_ventanas: 1,
   }, leerJSON(CLAVES.comparar) || {}, { ejecutando: false, detener: false, control: null, progreso: null, errores: [] });
   // Métodos guardados en el navegador que ya no existen (Min-Conflicts, tabú e híbrido anteriores)
   C.metodos = C.metodos.filter(m => m === 'modelo' || CORTO[m] && m !== 'voraz');
   if (!C.metodos.length) C.metodos = ['ils', 'its'];
   const guardarC = () => guardar(CLAVES.comparar, JSON.stringify({
     metodos: C.metodos, solvers: C.solvers, desde: C.desde, hasta: C.hasta, tiempo_max: C.tiempo_max, max_pasos: C.max_pasos,
-    usarBase: C.usarBase, solversElegidos: C.solversElegidos,
+    usarBase: C.usarBase, solversElegidos: C.solversElegidos, ventanas: C.ventanas, peso_ventanas: C.peso_ventanas,
   }));
   // ¿Se resuelve la instancia editada? (si no hay cambios, siempre es la base)
   const usaEditada = op => hayCambios() && !op.usarBase;
+  // Peso w_V de las ventanas en f(x): el de los campos (Resolver o Comparar) y el que usó un resultado
+  // (0 = sin ventanas; los resultados anteriores al interruptor lo guardaban solo para el modelo)
+  const pesoDe = op => (Number(op.peso_ventanas) > 0 ? Number(op.peso_ventanas) : 1);
+  const pesoUsado = r => Number(r.peso_ventanas ?? (r.metodo === 'modelo' && r.parametros ? r.parametros.peso_ventanas : 0)) || 0;
 
   // Ejecuciones de esta sesión del navegador (Resolver y Comparar). Cada una tiene un id (las de
   // antes de existir el id reciben uno aquí) con el que se guarda su horario en HORARIOS
@@ -1585,7 +1606,6 @@
             </div>
             <small>${esc(NOTA_SOLVER[R.solver] || '')}${notaGurobi()}</small></div>
           ${num('tiempo_max', 'Tiempo máximo (s)', R.tiempo_max, `min="0.1" max="${topeTiempo()}" step="any"`)}
-          ${num('peso_ventanas', 'Peso de las ventanas w<sub>V</sub>', R.peso_ventanas, 'min="0" step="any"', '0 = solo factibilidad (como las metaheurísticas)')}
           ${num('hilos', 'Hilos', R.hilos, 'min="1" max="64" placeholder="los del solver"', '1 hilo es comparable con las metaheurísticas')}`
         : `
           ${num('semilla', 'Semilla', R.semilla, 'min="0" step="1"')}
@@ -1612,6 +1632,37 @@
       : ' · Gurobi no está instalado en este servidor (pip install gurobipy).';
   }
 
+  // Interruptor "Minimizar ventanas docentes" de Resolver ('r') y Comparar ('c'). Encendido, todos los
+  // métodos minimizan f(x) = 1000 · violaciones duras + w_V · ventanas; apagado, solo las violaciones duras
+  function interruptorVentanas(op, campo) {
+    const bloqueado = campo === 'c' && C.ejecutando;
+    const nota = op.ventanas
+      ? `Todos los métodos minimizan f(x) = 1000 · violaciones duras + w<sub>V</sub> · ventanas docentes. Las metaheurísticas buscan
+         en dos fases: primero un horario sin violaciones duras (igual que con el interruptor apagado) y después, con el tiempo que
+         queda, bajan las ventanas; como f(x) = 0 exigiría cero ventanas, casi siempre usan todo el tiempo máximo. El modelo deja las
+         reglas duras como restricciones y minimiza solo las ventanas.`
+      : 'f(x) = 1000 · violaciones duras: las ventanas docentes no se minimizan, solo se informan.';
+    return `
+      <div class="dev-interruptor-fila dev-ventanas">
+        <button type="button" class="dev-interruptor" role="switch" aria-checked="${Boolean(op.ventanas)}" data-dev="ventanas" data-campo="${campo}"
+                data-foco="ventanas|${campo}" aria-describedby="dev-ventanas-nota-${campo}"${bloqueado ? ' disabled' : ''}>
+          <span class="dev-interruptor-riel" aria-hidden="true"><span></span></span>Minimizar ventanas docentes</button>
+        ${op.ventanas ? `
+          <label class="dev-campo dev-ventanas-peso"><span>Peso w<sub>V</sub></span>
+            <input class="dev-input" type="number" min="0.001" max="1000" step="any" value="${esc(op.peso_ventanas)}" data-dev-campo="${campo}"
+                   data-prop="peso_ventanas" data-foco="${campo}|peso_ventanas"${bloqueado ? ' disabled' : ''}></label>` : ''}
+        <p class="dev-tenue dev-ventanas-nota" id="dev-ventanas-nota-${campo}">${nota}</p>
+        ${op.ventanas ? `
+          <details class="dev-ventanas-nota dev-ventanas-peso-ayuda" data-recordar="peso-ventanas-${campo}">
+            <summary>¿Qué valor de w<sub>V</sub> usar?</summary>
+            <p class="nota">Con w<sub>V</sub> = 1 una violación dura (1000) pesa más que todas las ventanas de un horario, así que ningún método
+              cambia factibilidad por ventanas. En el modelo cualquier w<sub>V</sub> &gt; 0 lleva al mismo horario óptimo: las reglas duras son
+              restricciones, así que el objetivo tiene un solo término y el peso solo lo multiplica. En las metaheurísticas pasa lo mismo mientras
+              w<sub>V</sub> · ventanas &lt; 1000; con un peso mayor, la búsqueda podría aceptar una violación dura a cambio de muchas ventanas.</p>
+          </details>` : ''}
+      </div>`;
+  }
+
   // Base 2027 o instancia editada: elegir una no borra la otra
   function selectorInstancia(op, campo) {
     const n = calc().cambios.length;
@@ -1635,9 +1686,12 @@
           <div style="--c:${colorDe(id === 'modelo' ? 'modelo:GUROBI' : id)}"><dt><span class="dev-metodo-punto"></span>${esc(nombre)}</dt><dd>${esc(texto)}</dd></div>`).join('')}
         </dl>
         <p class="nota">En corto: la <b>heurística constructiva</b> arma la solución inicial; <b>ILS</b> la repara con descensos que se detienen en el primer óptimo local y
-          perturbaciones para salir de él; <b>ITS</b> usa en cambio una búsqueda tabú, que acepta empeoramientos controlados por la memoria tabú; y el <b>modelo</b> resuelve todo
-          de una vez y además puede demostrar que no hay solución. ILS e ITS usan el mismo vecindario (intercambios dentro de cada curso de las sesiones en conflicto) y la misma
-          perturbación, así que la diferencia entre sus horarios y tiempos se debe solo a la estrategia de búsqueda. Todos minimizan la misma f(x) = 1000 · violaciones duras.</p>
+          perturbaciones para salir de él; <b>ITS</b> usa en cambio una búsqueda tabú, que acepta empeoramientos controlados por la memoria tabú; <b>SA</b> prueba un intercambio
+          al azar por paso y acepta empeoramientos con una probabilidad que baja con la temperatura; <b>VNS</b> agranda la perturbación solo cuando no encuentra mejoras;
+          <b>ALNS</b> destruye y repara cursos completos con operadores que se adaptan; el <b>GA</b> cruza una población de horarios; y el <b>modelo</b> resuelve todo de una vez y
+          además puede demostrar que no hay solución. Todas las metaheurísticas usan los mismos movimientos (intercambios dentro de cada curso, centrados en las sesiones en
+          conflicto), así que la diferencia entre sus horarios y tiempos se debe a la estrategia de búsqueda. Todos minimizan la misma f(x): 1000 · violaciones duras y, con el
+          interruptor "Minimizar ventanas docentes", + w<sub>V</sub> · ventanas docentes (apagado, las ventanas solo se informan como criterio de calidad).</p>
       </details>`;
   }
 
@@ -1702,6 +1756,7 @@
           ${selectorInstancia(R, 'r')}
           <p class="dev-tenue">Franjas de electivos: <b>${editada && INST.franjas_fijas === false ? 'móviles (las ubica el solver)' : 'fijas (bloques del Excel 2026)'}</b>
             · <button type="button" class="enlace" data-dev="seccion" data-valor="electivos">cambiar en Electivos</button></p>
+          ${interruptorVentanas(R, 'r')}
           ${camposParametros()}
           <div class="dev-ejecutar">
             <button type="button" class="boton boton-primario boton-grande" id="dev-resolver-boton" data-dev="resolver"${listo ? '' : ' disabled'}>
@@ -1736,6 +1791,9 @@
     const a = r.auditoria;
     const m = a ? a.metricas : null;
     const sinSolucion = r.costo_final == null;
+    const w = pesoUsado(r);
+    const fases = r.pasos_ventanas != null && r.pasos_factibilidad != null
+      ? ` (${fmt(r.pasos_factibilidad, 0)} hasta el primer horario factible y ${fmt(r.pasos_ventanas, 0)} bajando las ventanas)` : '';
     const veredicto = sinSolucion ? `Sin solución (${r.motivo_parada})`
       : r.factible ? 'Horario factible' : r.duras_finales ? `${fmt(r.duras_finales)} violaciones duras` : 'Horario con observaciones';
     const t = r.tiempos_ms;
@@ -1760,19 +1818,19 @@
           <div>
             <span class="eyebrow">Resultado · ${esc(r.nombre)}${r.semilla != null ? ` · semilla ${r.semilla}` : ''} · ${r.editada ? 'instancia editada' : esc(NOMBRE_BASE)}</span>
             <h1>${esc(veredicto)}</h1>
-            <p>Se detuvo porque ${esc(r.metodo === 'modelo' ? `el solver informó: ${r.motivo_parada}` : motivo(r.motivo_parada))}${r.pasos ? `, tras ${fmt(r.pasos, 0)} pasos (${fmt(r.pasos_por_s, 0)} por segundo)` : ''}.</p>
+            <p>Se detuvo porque ${esc(r.metodo === 'modelo' ? `el solver informó: ${r.motivo_parada}` : motivo(r.motivo_parada))}${r.pasos ? `, tras ${fmt(r.pasos, 0)} pasos${fases} (${fmt(r.pasos_por_s, 0)} por segundo)` : ''}.</p>
           </div>
         </div>
         <div class="kpis">
-          <div class="kpi"><span class="kpi-valor">${fmt(r.costo_final)}</span><span class="kpi-etiqueta">f(x) final${r.costo_inicial != null ? ` · partió de ${fmt(r.costo_inicial)} (construcción voraz)` : ''}</span></div>
+          <div class="kpi"><span class="kpi-valor">${fmt(r.costo_final)}</span><span class="kpi-etiqueta">f(x) final${w ? ` = 1000 · ${fmt(r.duras_finales)} violaciones + ${fmt(w)} · ${fmt(r.ventanas_finales ?? (m && m.total_ventanas_docentes))} ventanas` : ''}${r.costo_inicial != null ? ` · partió de ${fmt(r.costo_inicial)} (construcción voraz)` : ''}</span></div>
           <div class="kpi"><span class="kpi-valor">${fmtMs(t.total)}</span><span class="kpi-etiqueta">tiempo total · ${partes}</span></div>
           <div class="kpi"><span class="kpi-valor">${fmtMs(r.t_factible_ms)}</span><span class="kpi-etiqueta">hasta la primera solución factible${r.metodo === 'modelo' ? ' (resolución)' : ' (desde el inicio de la búsqueda)'}</span></div>
-          <div class="kpi"><span class="kpi-valor">${m ? fmt(m.total_ventanas_docentes) : '—'}</span><span class="kpi-etiqueta">ventanas docentes · ${m ? `${fmt(m.porcentaje_bloques_dobles)} % en bloques dobles` : ''}</span></div>
+          <div class="kpi"><span class="kpi-valor">${m ? fmt(m.total_ventanas_docentes) : '—'}</span><span class="kpi-etiqueta">ventanas docentes${w ? ' (minimizadas)' : ''}${r.ventanas_iniciales != null ? ` · partió de ${fmt(r.ventanas_iniciales)}` : ''} · ${m ? `${fmt(m.porcentaje_bloques_dobles)} % en bloques dobles` : ''}</span></div>
         </div>
         ${desglose ? `<div class="dev-chips" aria-label="Violaciones duras finales por tipo">${desglose}</div>` : ''}
         <div class="columnas">
           <section class="seccion">
-            <div class="seccion-titulo"><h2>Convergencia</h2><p>Mejor f(x) según el tiempo de búsqueda (escala logarítmica)</p></div>
+            <div class="seccion-titulo"><h2>Convergencia</h2><p>Mejor f(x) según el tiempo de búsqueda (${w ? 'ambos ejes en escala logarítmica' : 'escala logarítmica'})</p></div>
             <div class="dev-grafico" data-grafico="resultado"></div>
             ${modelo}
             ${htmlFranjasResultado(r)}
@@ -1819,7 +1877,7 @@
         <td class="num">${fmt(r.costo_final)}</td>
         <td class="num">${fmtMs(r.tiempos_ms.total)}</td>
         <td class="num">${r.auditoria ? fmt(r.auditoria.metricas.total_ventanas_docentes) : '—'}</td>
-        <td>${r.lote ? 'Comparar' : 'Resolver'} · ${r.editada ? 'editada' : 'base'}</td>
+        <td>${r.lote ? 'Comparar' : 'Resolver'} · ${r.editada ? 'editada' : 'base'}${pesoUsado(r) ? ' · con ventanas' : ''}</td>
         <td class="dev-col-ver">${botonVerEjecucion(r)}</td>
       </tr>`).join('');
     return `
@@ -1841,7 +1899,7 @@
       tiempo_max: op.tiempo_max,
       max_pasos: op.max_pasos,
       solver: op.solver,
-      peso_ventanas: op.peso_ventanas,
+      peso_ventanas: op.ventanas ? pesoDe(op) : 0,
       hilos: op.hilos === '' || op.hilos == null ? null : op.hilos,
       parametros,
       instancia: usaEditada(op) ? INST : null,   // null = la base (DatosColegio, horario 2027)
@@ -1895,7 +1953,8 @@
       if (r.max_pasos) R.max_pasos = r.max_pasos;
       const solver = r.modelo && r.modelo.solver;
       if (r.metodo === 'modelo' && solvers().includes(solver)) R.solver = solver;
-      if (r.metodo === 'modelo' && r.parametros && r.parametros.peso_ventanas != null) R.peso_ventanas = r.parametros.peso_ventanas;
+      R.ventanas = pesoUsado(r) > 0;
+      if (R.ventanas) R.peso_ventanas = pesoUsado(r);
       R.usarBase = !r.editada;
       guardarR();
     }
@@ -1934,7 +1993,7 @@
         const op = {
           semilla: r.semilla, tiempo_max: r.tiempo_max, max_pasos: r.max_pasos, usarBase: !r.editada,
           solver: (r.modelo && r.modelo.solver) || R.solver,
-          peso_ventanas: (r.metodo === 'modelo' && r.parametros && r.parametros.peso_ventanas) || 0,
+          ventanas: pesoUsado(r) > 0, peso_ventanas: pesoUsado(r),
           hilos: (r.metodo === 'modelo' && r.parametros && r.parametros.hilos) || null,
         };
         const extra = { incluir_horario: true, ...(r.metodo !== 'modelo' && r.parametros ? { parametros: r.parametros } : {}) };
@@ -2049,6 +2108,7 @@
             </div>
           </fieldset>
         </div>
+        ${interruptorVentanas(C, 'c')}
         ${selectorInstancia(C, 'c')}
         <div class="dev-ejecutar">
           ${C.ejecutando
@@ -2069,10 +2129,13 @@
       return `<section class="seccion"><p class="nota">${C.ejecutando ? 'Los resultados aparecen aquí a medida que terminan las ejecuciones.' : 'Elige los métodos y ejecuta la comparación: aquí aparecerán la tabla resumen, los tiempos de ejecución, la función objetivo y la convergencia de cada método.'}</p></section>`;
     }
     const runs = filas.flatMap(f => f.runs);
-    const mejor = filas.filter(f => f.tasa === 1).sort((a, b) => a.tMed - b.tMed)[0];
+    // Con ventanas en f(x) las metaheurísticas usan todo el tiempo: se destaca la que deja menos ventanas
+    const pesos = [...new Set(runs.map(pesoUsado))];
+    const conVentanas = pesos.some(p => p > 0);
+    const mejor = filas.filter(f => f.tasa === 1).sort((a, b) => (conVentanas ? a.ventanas - b.ventanas : a.tMed - b.tMed))[0];
     const cuerpoTabla = filas.map(f => `
       <tr>
-        <td><span class="asig"><span class="dev-metodo-punto" style="--c:${colorDe(f.clave)}"></span><b>${esc(nombreClave(f.clave))}</b>${mejor && mejor.clave === f.clave ? ' <span class="etiqueta dev-etiqueta">más rápido factible</span>' : ''}</span></td>
+        <td><span class="asig"><span class="dev-metodo-punto" style="--c:${colorDe(f.clave)}"></span><b>${esc(nombreClave(f.clave))}</b>${mejor && mejor.clave === f.clave ? ` <span class="etiqueta dev-etiqueta">${conVentanas ? 'menos ventanas' : 'más rápido factible'}</span>` : ''}</span></td>
         <td>${esc(f.tipo)}</td>
         <td class="num">${f.factibles} / ${f.n}</td>
         <td class="num">${fmt(f.fIni, 0)}</td>
@@ -2100,7 +2163,9 @@
             <th class="num">Tiempo (mediana)</th><th class="num">Media ± desv.</th><th class="num">Hasta factible</th><th class="num">Pasos</th><th class="num">Ventanas</th><th class="num">% dobles</th></tr></thead>
           <tbody>${cuerpoTabla}</tbody>
         </table></div>
-        <p class="nota">Tiempo = total de la ejecución (preparación, construcción o armado del modelo, búsqueda o resolución y salida). "Hasta factible" se mide desde el inicio de la búsqueda (en el modelo, de la resolución). f(x) = 1000 · violaciones duras; las ventanas docentes no forman parte de f(x) y se informan como criterio de calidad.</p>
+        <p class="nota">Tiempo = total de la ejecución (preparación, construcción o armado del modelo, búsqueda o resolución y salida). "Hasta factible" se mide desde el inicio de la búsqueda (en el modelo, de la resolución). ${conVentanas
+          ? `f(x) = 1000 · violaciones duras + w<sub>V</sub> · ventanas docentes (w<sub>V</sub> = ${pesos.filter(p => p > 0).map(p => fmt(p)).join(', ')}${pesos.includes(0) ? '; algunas ejecuciones, sin ventanas' : ''}). Con ventanas las metaheurísticas usan todo el tiempo máximo, así que el tiempo total no mide su velocidad: compara "Hasta factible", la f(x) final y las ventanas.`
+          : 'f(x) = 1000 · violaciones duras; las ventanas docentes no forman parte de f(x) y se informan como criterio de calidad.'}</p>
       </section>
       <div class="columnas dev-columnas-graficos">
         <section class="seccion">
@@ -2109,7 +2174,7 @@
           <div class="dev-grafico" data-grafico="tiempos"></div>
         </section>
         <section class="seccion">
-          <div class="seccion-titulo"><h2>Función objetivo</h2><p>f(x) media al empezar (construcción voraz) y al terminar</p></div>
+          <div class="seccion-titulo"><h2>Función objetivo</h2><p>f(x) media al empezar (construcción voraz) y al terminar${conVentanas ? ' · escala logarítmica' : ''}</p></div>
           <div class="dev-leyenda"><span><i class="dev-key-punto hueco"></i>inicial</span><span><i class="dev-key-punto"></i>final</span></div>
           <div class="dev-grafico" data-grafico="fx"></div>
         </section>
@@ -2150,7 +2215,7 @@
       pintarProgreso();
       C.control = new AbortController();
       try {
-        const op = { semilla: t.semilla, tiempo_max: C.tiempo_max, max_pasos: C.max_pasos, solver: t.solver, peso_ventanas: 0, hilos: null };
+        const op = { semilla: t.semilla, tiempo_max: C.tiempo_max, max_pasos: C.max_pasos, solver: t.solver, ventanas: C.ventanas, peso_ventanas: C.peso_ventanas, hilos: null };
         // Con el horario completo, para poder abrir cada ejecución en el visualizador (no cambia los tiempos
         // medidos: el servidor arma el horario después de cronometrar al método)
         const j = await api('resolver', cuerpoPeticion(t.metodo, op, { instancia, incluir_horario: true }), { senal: C.control.signal });
@@ -2196,12 +2261,12 @@
     const runs = filasComparacion().flatMap(f => f.runs);
     const columnas = ['metodo', 'solver', 'tipo', 'semilla', 'repeticion', 'factible', 'costo_inicial', 'duras_iniciales', 'costo_final', 'duras_finales',
       'pasos', 'pasos_por_s', 'motivo_parada', 't_preparacion_ms', 't_construccion_ms', 't_busqueda_ms', 't_salida_ms', 't_total_ms', 't_factible_ms', 't_mejor_ms',
-      'ventanas_docentes', 'pct_dobles', 'tiempo_max_s', 'instancia'];
+      'ventanas_docentes', 'pct_dobles', 'peso_ventanas', 'tiempo_max_s', 'instancia'];
     const celda = v => (v == null ? '' : /[",;\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
     const filas = runs.map(r => [r.metodo, r.metodo === 'modelo' ? r.parametros.solver : '', r.tipo, r.semilla, r.rep, r.factible, r.costo_inicial, r.duras_iniciales,
       r.costo_final, r.duras_finales, r.pasos, r.pasos_por_s, r.motivo_parada, r.tiempos_ms.preparacion, r.tiempos_ms.construccion, r.tiempos_ms.busqueda,
       r.tiempos_ms.salida, r.tiempos_ms.total, r.t_factible_ms, r.t_mejor_ms, r.auditoria && r.auditoria.metricas.total_ventanas_docentes,
-      r.auditoria && r.auditoria.metricas.porcentaje_bloques_dobles, r.tiempo_max, r.editada ? 'editada' : 'original'].map(celda).join(','));
+      r.auditoria && r.auditoria.metricas.porcentaje_bloques_dobles, pesoUsado(r), r.tiempo_max, r.editada ? 'editada' : 'original'].map(celda).join(','));
     descargar(`comparacion_metodos_${new Date(LOTE).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`, `${columnas.join(',')}\n${filas.join('\n')}\n`, 'text/csv');
   }
 
@@ -2221,6 +2286,19 @@
     for (let k = a; k <= b; k++) marcas.push(10 ** k);
     return { f, marcas, min: 10 ** a, max: 10 ** b };
   }
+  // Escala logarítmica de f(x) cuando tiene ventanas: de decenas de miles (violaciones duras) a unas decenas
+  // (ventanas), así se ven las dos fases. Sin ventanas f(x) llega a 0 y la escala es lineal (escalaLineal)
+  function escalaLogF(valores, x0, x1) {
+    const v = valores.filter(x => x != null && x > 0);
+    const a = Math.floor(Math.log10(Math.min(...v)));
+    let b = Math.ceil(Math.log10(Math.max(...v)));
+    if (b <= a) b = a + 1;
+    const f = t => x0 + ((Math.log10(Math.max(t, 10 ** a)) - a) / (b - a)) * (x1 - x0);
+    const marcas = [];
+    for (let k = a; k <= b; k++) marcas.push(10 ** k);
+    return { f, marcas, min: 10 ** a, max: 10 ** b };
+  }
+  const conLogF = (conVentanas, valores) => conVentanas && valores.length > 0 && valores.every(v => v != null && v > 0);
   const textoMs = ms => (ms >= 1000 ? `${fmt(ms / 1000, 2)} s` : `${fmt(ms, 1)} ms`);
   // Cada cuántas marcas va una etiqueta, para que no se toquen (~52 px por etiqueta)
   const saltoMarcas = (n, largo) => Math.max(1, Math.ceil(52 / (largo / Math.max(1, n - 1))));
@@ -2252,9 +2330,11 @@
     const x0 = izq;
     const x1 = ancho - der;
     const runs = filas.flatMap(f => f.runs);
+    const valoresF = filas.flatMap(f => [f.fIni, f.fFin]).filter(v => v != null);
     const escala = tipo === 'tiempos'
       ? escalaLog(runs.map(r => r.tiempos_ms.total), x0, x1)
-      : escalaLineal(Math.max(...runs.map(r => Math.max(r.costo_inicial || 0, r.costo_final || 0))), x0, x1);
+      : conLogF(runs.some(r => pesoUsado(r) > 0), valoresF) ? escalaLogF(valoresF, x0, x1)
+        : escalaLineal(Math.max(...runs.map(r => Math.max(r.costo_inicial || 0, r.costo_final || 0))), x0, x1);
     const yBase = alto - abajo;
     let s = svgAbrir(ancho, alto, tipo === 'tiempos' ? 'Tiempo de ejecución por método' : 'Función objetivo inicial y final por método');
     const salto = saltoMarcas(escala.marcas.length, x1 - x0);
@@ -2298,7 +2378,7 @@
     const h = r.historial || [];
     if (!h.length) return null;
     const fin = Math.max(r.tiempos_ms.busqueda || 0, h[h.length - 1][0] || 0);
-    return { puntos: h.map(p => [p[0], p[2]]), fin };
+    return { puntos: h.map(p => [p[0], p[2]]), fin, ventanas: pesoUsado(r) > 0 };
   }
 
   function graficoConvergencia(el, series) {
@@ -2313,7 +2393,9 @@
     const y0 = alto - abajo;
     const tiempos = series.flatMap(s => [...s.puntos.map(p => p[0]), s.fin]);
     const ex = escalaLog(tiempos, x0, x1);
-    const ey = escalaLineal(Math.max(...series.flatMap(s => s.puntos.map(p => p[1] || 0))), y0, arriba);
+    const valoresF = series.flatMap(s => s.puntos.map(p => p[1]));
+    const ey = conLogF(series.some(se => se.ventanas), valoresF) ? escalaLogF(valoresF, y0, arriba)
+      : escalaLineal(Math.max(...valoresF.map(v => v || 0)), y0, arriba);
     let s = svgAbrir(ancho, alto, 'Convergencia de la función objetivo');
     ey.marcas.forEach(m => {
       const y = ey.f(m);
@@ -2487,6 +2569,13 @@
       case 'agregar-grupo': { const [nivel, k] = idGrupo(b.dataset.id); aplicar('agregarGrupo', nivel, k); break; }
       case 'quitar-grupo': { const [nivel, k, i] = idGrupo(b.dataset.id); aplicar('quitarGrupo', nivel, k, i); break; }
       case 'franjas-fijas': aplicar('franjasFijas', INST.franjas_fijas === false); break;
+      case 'ventanas': {
+        const op = b.dataset.campo === 'c' ? C : R;
+        op.ventanas = !op.ventanas;
+        if (op === C) guardarC(); else guardarR();
+        refrescar();
+        break;
+      }
       case 'resolver': resolverUno(); break;
       case 'resolver-de-nuevo': resolverDeNuevo(); break;
       case 'ver-ejecucion': verEjecucion(b); break;
@@ -2556,7 +2645,7 @@
       }
       case 'c': {
         const p = el.dataset.prop;
-        C[p] = numeroDe(valor, p !== 'tiempo_max');
+        C[p] = numeroDe(valor, !['tiempo_max', 'peso_ventanas'].includes(p));
         guardarC();
         refrescar();
         break;
