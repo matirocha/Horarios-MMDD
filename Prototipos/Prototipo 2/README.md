@@ -31,7 +31,13 @@ vistas, de la tarjeta del menú y de los documentos que se descargan, y se recue
 | **Horario del 6 de octubre** (predeterminada) | Semilla 3 con el motor de octubre (commit `253c7d6`), cuando el modelo incluía el Patio Santo Domingo (f(x) = 1000·H + 1·P). Recuperado de git; ese motor lo reproduce exacto. | 116 |
 | Horario del 3 de noviembre | Semilla 3 con el motor de noviembre (commits `a554782` a `1159c14`, sin el Patio: f(x) = 1000·H). | 130 |
 
-Las dos son factibles y se generaron con el método anterior a noviembre de 2026: construcción voraz +
+Las instancias que empiezan con **E1** a **E4** son los 8 horarios del informe de comparación de
+metodologías (`Outputs/Comparacion_Metodologias_Gurobi_vs_Metaheuristicas.pdf`): Gurobi y la mejor
+metaheurística en cada escenario (franjas fijas o móviles, con o sin ventanas en f(x)). Las agrega
+`python notebooks/exportar_horarios_comparacion.py`, que también escribe sus Excel en
+`Outputs/Horarios Generados Comparacion/`.
+
+Las dos primeras son factibles y se generaron con el método anterior a noviembre de 2026: construcción voraz +
 Min-Conflicts con tabú, ruido y reinicios (hoy el motor usa ILS, ITS, SA, VNS, ALNS o GA; las instancias nuevas lo indican). Cambian porque la función objetivo cambió y la búsqueda tomó otro camino con la misma semilla.
 
 Para regenerar los datos y recargar la página:

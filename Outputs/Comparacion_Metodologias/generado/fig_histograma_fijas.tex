@@ -1,0 +1,8 @@
+\begin{tikzpicture}
+\begin{axis}[hist, symbolic x coords={k0,k1,k2,k3,k4,k5,k6,k7,k8,k9,k10}, xticklabels={{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{$\geq$10}}, xtick=data]
+\addplot[ybar, fill=csin, draw=none] coordinates {(k0,4) (k1,4) (k2,8) (k3,4) (k4,9) (k5,1) (k6,2) (k7,2) (k8,2) (k9,1) (k10,0)};
+\addlegendentry{Sin ventanas en $f(x)$: 124 ventanas}
+\addplot[ybar, fill=ccon, draw=none] coordinates {(k0,36) (k1,1) (k2,0) (k3,0) (k4,0) (k5,0) (k6,0) (k7,0) (k8,0) (k9,0) (k10,0)};
+\addlegendentry{Con ventanas en $f(x)$: 1 ventana}
+\end{axis}
+\end{tikzpicture}

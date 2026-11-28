@@ -1,0 +1,388 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs,tabularx,array,makecell}
+\usepackage[table]{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{statistics,groupplots}
+\usetikzlibrary{patterns,calc}
+\pgfplotsset{compat=1.18}
+\usepackage{caption,float,enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\familydefault}{\sfdefault}
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+\setlist{itemsep=2pt, topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+% --- Colores (paleta categórica validada; gris para el texto) ---
+\definecolor{cfijas}{HTML}{2A78D6}
+\definecolor{cmoviles}{HTML}{EB6834}
+\definecolor{cgurobi}{HTML}{2A78D6}
+\definecolor{cgurobiuno}{HTML}{EB6834}
+\definecolor{cga}{HTML}{1BAF7A}
+\definecolor{calns}{HTML}{EDA100}
+\definecolor{csin}{HTML}{A3A29B}
+\definecolor{ccon}{HTML}{1BAF7A}
+\definecolor{cclase}{HTML}{2A78D6}
+\definecolor{cventana}{HTML}{E34948}
+\definecolor{gris}{HTML}{C9C8C2}
+\definecolor{gristexto}{HTML}{52514E}
+\definecolor{cmejor}{HTML}{D7F0E5}   % mejor valor de cada columna
+\definecolor{cgrupo}{HTML}{F1F0EC}   % filas de título de grupo
+\definecolor{ccaja}{HTML}{F4F8FD}    % fondo de los recuadros
+
+% --- Estilos de los gráficos ---
+\pgfplotsset{
+  every axis/.append style={
+    axis line style={gristexto!60}, tick style={gristexto!60},
+    tick label style={font=\footnotesize, text=gristexto}, label style={font=\small},
+    legend style={font=\footnotesize, draw=none, fill=none},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={.}},
+  caja/.style={width=0.86\linewidth, y dir=reverse, xmajorgrids, grid style={gris!70},
+    boxplot/draw direction=x, ytick style={draw=none},
+    legend cell align=left, legend columns=2,
+    legend style={at={(0.5,1.02)}, anchor=south, /tikz/every even column/.append style={column sep=0.6cm}}},
+  conv/.style={width=0.48\linewidth, height=6cm, xmode=log, log basis x=10, xmin=0.1, xmax=300,
+    ymin=0, ymax=150, xlabel={Segundos (escala logarítmica)}, ylabel={Ventanas docentes},
+    xmajorgrids, ymajorgrids, grid style={gris!70},
+    xtick={0.1,1,10,30,100,300}, log ticks with fixed point,
+    legend cell align=left, title style={font=\small\bfseries}},
+  hist/.style={width=0.95\linewidth, height=4.5cm, ybar=1pt, bar width=7pt, ymin=0,
+    ylabel={Docentes}, xlabel={Ventanas del docente en la semana},
+    ymajorgrids, grid style={gris!70}, legend pos=north east, legend cell align=left,
+    enlarge x limits=0.06},
+}
+\tikzset{nota/.style={font=\scriptsize\itshape}}
+
+\newcommand{\gen}[1]{\input{generado/#1}}
+\makeatletter
+\newcommand{\genfilas}[1]{\@@input generado/#1 }   % filas de tabla (\input no sirve antes de \bottomrule)
+\makeatother
+\input{generado/docente_ejemplo.tex}   % \docenteejemplo: docente del ejemplo de la Figura 4
+
+% Recuadro de lectura rápida
+\newsavebox{\cajarecuadro}
+\newenvironment{recuadro}[1]
+  {\par\smallskip\noindent\begin{lrbox}{\cajarecuadro}%
+   \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\setlength{\parskip}{3pt}\textbf{#1}\par}
+  {\end{minipage}\end{lrbox}\colorbox{ccaja}{\usebox{\cajarecuadro}}\par\smallskip}
+\newcommand{\lectura}{\textbf{Qué muestra:}}
+
+\begin{document}
+
+% =============================================================================================
+\begin{center}
+  {\LARGE\bfseries Gurobi frente a metaheurísticas}\\[4pt]
+  {\large Comparación de metodologías para el horario del Colegio MMDD}\\[6pt]
+  {\small Taller de Gestión de Operaciones --- Grupo 5 \quad·\quad 24 de noviembre de 2026}
+\end{center}
+
+\section*{Resultados en breve}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{5.2cm}X@{}}
+\toprule
+Pregunta & Respuesta \\
+\midrule
+¿Quién entrega antes un horario válido? & \textbf{SA}, en 0,25\,s. Gurobi tarda cerca de 1\,s y casi no varía. \\
+¿Quién deja menos ventanas en 30\,s? & El \textbf{GA}: 27 ventanas en promedio. Gurobi con 1 hilo no alcanza a encontrar un horario. \\
+¿Y con 5 minutos? & \textbf{Gurobi}: 1 sola ventana en todo el colegio, y demuestra que no se puede menos. \\
+¿Cuesta algo eliminar ventanas? & Solo tiempo de cómputo: se pasa de unas 130 ventanas a 1, con las mismas reglas cumplidas. \\
+¿Franjas de electivos fijas o móviles? & \textbf{Fijas}: todo es más rápido y el resultado es igual o mejor. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Qué se comparó}
+
+Siempre con los mismos datos del colegio (2026: 27 cursos, 37 docentes, 936 bloques semanales),
+se cruzaron dos opciones, lo que da cuatro escenarios:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{Sin ventanas en $f(x)$} & \textbf{Con ventanas en $f(x)$} \\
+ & \footnotesize basta con un horario válido & \footnotesize además, minimizar ventanas \\
+\midrule
+\textbf{Franjas de electivos fijas} (como en el Excel 2026) & E1 & E2 \\
+\textbf{Franjas de electivos móviles} (las elige el método) & E3 & E4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Método & Cómo busca el horario \\
+\midrule
+\rowcolor{cgrupo}\textbf{Gurobi} & Modelo de programación entera: busca el óptimo y lo demuestra con una cota inferior. Se probó con 1 hilo y con 16 hilos. \\
+ILS & Mejora con pequeños intercambios hasta estancarse; entonces perturba el horario y repite. \\
+ITS & Como ILS, pero con búsqueda tabú (puede empeorar para salir de un estancamiento). \\
+SA & Recocido simulado: acepta empeorar con una probabilidad que baja con el tiempo. \\
+VNS & Como ILS, con perturbaciones cada vez más fuertes mientras no mejora. \\
+ALNS & Retira varias clases de un curso a la vez y las vuelve a ubicar. \\
+GA & Algoritmo genético: una población de horarios que se cruzan y mutan. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+{\small Las seis metaheurísticas parten de la misma solución inicial voraz y usan los mismos movimientos.
+Un \textbf{horario válido} cumple todas las reglas obligatorias (lo confirma una auditoría
+independiente). Una \textbf{ventana} es un bloque libre de un docente entre dos de sus clases del
+mismo día. En total se hicieron 288 ejecuciones (detalle en el Anexo~\ref{sec:ficha}).}
+
+% =============================================================================================
+\section{Sin ventanas: ¿cuánto tarda cada método? (E1 y E3)}
+
+\begin{table}[H]
+\centering
+\caption{Segundos hasta tener un horario válido. ``Típico'' es la mediana de las ejecuciones
+(Gurobi: 5; metaheurísticas: 10); ``peor caso'', la más lenta. En verde, el más rápido.}
+\label{tab:tiempos}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Franjas fijas} (E1)} & \multicolumn{2}{c}{\textbf{Franjas móviles} (E3)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Método & Típico & Peor caso & Típico & Peor caso \\
+\midrule
+\genfilas{tabla_tiempos.tex}
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize\raggedright\gen{nota_tiempos.tex}\par}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\gen{fig_tiempos.tex}
+\caption{Las mismas ejecuciones de la Tabla~\ref{tab:tiempos}: cada punto es una ejecución y la
+caja va del 25\,\% al 75\,\% de ellas.}
+\label{fig:tiempos}
+\end{figure}
+
+\lectura
+\begin{itemize}
+  \item Todos encuentran un horario válido en segundos. \textbf{SA es el más rápido} (0,25\,s);
+        Gurobi tarda cerca de 1\,s y es el más estable. Usar 16 hilos casi no lo acelera.
+  \item ILS, VNS y ALNS son lentos e irregulares: algunas ejecuciones tardan de 20 a 28\,s.
+  \item Con franjas móviles todo tarda más (Gurobi, unos 3\,s).
+\end{itemize}
+
+% =============================================================================================
+\section{Con ventanas: ¿cuántas ventanas deja cada método? (E2 y E4)}
+
+\begin{table}[H]
+\centering
+\caption{Ventanas docentes del horario final, según el tiempo que se le da a cada método.
+Promedio de las ejecuciones: con 30\,s, 10 semillas (Gurobi: 3); con 300\,s, 3 semillas
+(Gurobi: 1 ejecución). En verde, el menor de cada columna; ``--'' = no se probó.}
+\label{tab:ventanas}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{30 segundos}} & \multicolumn{2}{c}{\textbf{300 segundos}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Método & Fijas (E2) & Móviles (E4) & Fijas (E2) & Móviles (E4) \\
+\midrule
+\genfilas{tabla_ventanas.tex}
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize\raggedright\gen{nota_ventanas.tex}\par}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\gen{fig_convergencia.tex}
+\caption{Cómo bajan las ventanas en el tiempo (300\,s, semilla 1). Cada curva empieza cuando el
+método encuentra su primer horario válido.}
+\label{fig:convergencia}
+\end{figure}
+
+\lectura
+\begin{itemize}
+  \item \textbf{Con 30\,s gana el GA} (27 ventanas con franjas fijas). Gurobi con 1 hilo no alcanza a
+        encontrar un horario válido y, con 16 hilos, deja 68.
+  \item \textbf{Con 300\,s gana Gurobi}: llega a 1 ventana y demuestra que es el mínimo posible (a los
+        104\,s con 16 hilos). El GA y el ALNS se quedan entre 12 y 23.
+  \item Gurobi supera a las metaheurísticas a partir de unos 40 a 60\,s con franjas fijas, y de
+        115 a 190\,s con móviles.
+\end{itemize}
+
+\begin{recuadro}{¿Por qué no se puede llegar a 0 ventanas con las franjas fijas?}
+El docente \emph{Lenguaje 1} dicta 4 franjas de electivos, que le dejan libres el martes 5--6 y el
+miércoles 3--4 entre clases fijas. Fuera de los electivos solo hace clases en 3\textdegree{}A,
+3\textdegree{}B y 4\textdegree{}B, pero 3\textdegree{}A y B tienen su tercera franja justo en esos
+bloques. Solo puede usar Lenguaje de 4\textdegree{}B (3 horas, a lo más una sesión por día), que
+cubre 3 de los 4 bloques: siempre le queda 1 ventana.
+\end{recuadro}
+
+% =============================================================================================
+\section{Los horarios con y sin ventanas}
+
+\begin{table}[H]
+\centering
+\caption{Cómo cambian los horarios al minimizar las ventanas (37 docentes). Todos cumplen las reglas
+obligatorias y tienen 92\,\% de bloques dobles.}
+\label{tab:calidad}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Horario & \makecell{Ventanas\\en total} & \makecell{Docentes con\\alguna ventana} &
+\makecell{Máximo de\\un docente} & \makecell{Espera más larga\\{[bloques]}} \\
+\midrule
+\genfilas{tabla_calidad.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\gen{fig_histograma_fijas.tex}
+\caption{Franjas fijas: cuántos docentes tienen 0, 1, 2\ldots{} ventanas en la semana, en un horario
+de Gurobi sin ventanas en $f(x)$ y en el mejor horario con ventanas.}
+\label{fig:histograma}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\gen{fig_docente_sin.tex}\hfill\gen{fig_docente_con.tex}
+\caption{La semana del docente \textit{\docenteejemplo} en esos dos horarios: clases en azul (con el
+curso; 3B-A = 3\textdegree{} básico A) y ventanas rayadas en rojo.}
+\label{fig:docente}
+\end{figure}
+
+\lectura{} Minimizar las ventanas no empeora nada más del horario: las reglas se siguen cumpliendo y
+los bloques dobles no cambian. El costo es solo el tiempo de cómputo.
+
+% =============================================================================================
+\section{Franjas de electivos fijas o móviles}
+
+\begin{table}[H]
+\centering
+\caption{Las mismas medidas con franjas fijas y con franjas móviles.}
+\label{tab:franjas}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Medida & \textbf{Fijas} & \textbf{Móviles} \\
+\midrule
+\genfilas{tabla_franjas_resumen.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\lectura
+\begin{itemize}
+  \item Con franjas móviles el problema es más grande: todo tarda más y Gurobi no logra demostrar el
+        óptimo en 300\,s.
+  \item En teoría podrían llegar a 0 ventanas (las franjas fijas son una de sus opciones), pero no se
+        logró en 300\,s. Además, mover los electivos habría que acordarlo con el colegio.
+\end{itemize}
+
+% =============================================================================================
+\section{Recomendación}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
+\toprule
+Si se necesita\ldots & Usar & Por qué \\
+\midrule
+Un horario válido, rápido & SA o Gurobi & Los dos lo logran siempre en 1\,s o menos. \\
+Pocas ventanas en $\le$ 30\,s (por ejemplo, en el Prototipo~2) & GA, con franjas fijas & 27 ventanas; Gurobi aún no llega a un buen horario. \\
+El mejor horario posible (horario definitivo del año) & Gurobi con 16 hilos y franjas fijas & 1 ventana, el mínimo demostrado, en menos de 2 minutos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================================
+\section{Horarios guardados}
+
+Los horarios del informe quedaron guardados en dos lugares:
+\begin{itemize}
+  \item \textbf{Excel}, con el formato de \texttt{HORARIO CURSOS 2026.xlsx}: un archivo por horario,
+        llamado \texttt{HORARIO CURSOS - <nombre>.xlsx}, en la carpeta\\
+        \texttt{Outputs/Horarios Generados Comparacion/}.
+  \item \textbf{Prototipo~2}: en \emph{Configuración} del horario 2027, con nombres como
+        \emph{E2 · Franjas fijas, con ventanas · Gurobi (1 ventana)}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llllc@{}}
+\toprule
+ & Escenario & Método & Nombre del archivo & Ventanas \\
+\midrule
+\genfilas{tabla_guardados.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+% =============================================================================================
+\section{Ficha del experimento}
+\label{sec:ficha}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Datos del colegio & Los de 2026 en los cuatro escenarios: 24 cursos regulares y 3 de párvulos, 37 docentes, 936 bloques, 6 franjas de electivos, 2 gimnasios y la sala de English skills. \\
+Metaheurísticas & 6 métodos × 4 escenarios × 10 semillas, 30\,s cada una; con ventanas, además GA y ALNS con 300\,s (3 semillas). \\
+Gurobi 13.0.3 & 1 y 16 hilos. Sin ventanas: 5 semillas del solver. Con ventanas: 3 semillas con 30\,s y 1 con 300\,s. \\
+Función objetivo & Metaheurísticas: $f(x) = 1000 \cdot \text{(violaciones de reglas)} + w_V \cdot \text{(ventanas)}$, con $w_V = 0$ o $1$. Gurobi: las reglas son restricciones y minimiza $w_V \cdot \text{(ventanas)}$. \\
+Tiempo medido & Desde que se arma el modelo hasta el primer horario válido (incluye la solución inicial voraz). \\
+Equipo & AMD Ryzen 7 7700 (8 núcleos, 16 hilos), Windows 11, Python 3.12. Metaheurísticas en 4 procesos paralelos; Gurobi con 16 hilos corrió solo. Había otra tarea ajena al proyecto en el equipo (algo más de medio núcleo). \\
+Código & \texttt{notebooks/experimento\_metodologias.py} (experimento), \texttt{informe\_metodologias.py} (tablas y figuras) y \texttt{exportar\_horarios\_comparacion.py} (Excel y Prototipo~2). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================================
+\section{Modelo que resuelve Gurobi}
+
+Variables binarias $y_{lp}$ (la lección $l$ tiene una sesión doble en el par pedagógico $p$) y
+$z_{lx}$ (una sesión simple en la celda $x$), con ocupación $o_{lx} = \sum_{p \ni x} y_{lp} + z_{lx}$:
+\begin{align*}
+  &\textstyle\sum_{p} y_{lp} = n^2_l, \quad \sum_{x} z_{lx} = n^1_l && \text{carga horaria}\\
+  &\textstyle\sum_{l \in L_c} o_{lx} = 1 && \text{jornada completa de cada curso}\\
+  &\textstyle\sum_{l:\, \mathrm{fam}(l) = f} \text{(sesiones del día } d) \le 1 && \text{una sesión diaria por asignatura}\\
+  &\textstyle\sum_{l:\, t \in T_l} o_{l(d,b)} \le 1 - F_{tdb} && \text{docente sin choques ($F$: electivos fijos)}\\
+  &\textstyle\sum_{l \in L^{EI}} o_{l(d,b)} \le 1, \;\; \sum_{l \in L^{g}} o_{l(d,b)} \le 1 && \text{sala English skills y gimnasios}\\
+  &v_{tdb} \ge a_{tdb} + e_{tdb} - 1 - x_{tdb} && \text{ventana ($a$: ya empezó; $e$: le quedan clases)}
+\end{align*}
+Objetivo: $\min\, w_V \sum v_{tdb}$. Con franjas móviles, cada franja es una lección de 3 sesiones
+dobles compartida por las secciones A y B.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Franjas & Ventanas en $f$ & Variables & Binarias & Restricciones \\
+\midrule
+\genfilas{tabla_modelo.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

@@ -1,0 +1,88 @@
+alns fijas w=1 s=1 T=300: factible=True ventanas=17 t_total=300.02 s
+
+gurobi fijas w=0 s=2 T=300: factible=True ventanas=130 t_total=1.26 s
+gurobi fijas w=0 s=3 T=300: factible=True ventanas=142 t_total=0.68 s
+gurobi fijas w=0 s=4 T=300: factible=True ventanas=125 t_total=0.95 s
+gurobi fijas w=0 s=5 T=300: factible=True ventanas=127 t_total=1.70 s
+gurobi fijas w=1 s=1 T=30: factible=False ventanas=None t_total=30.12 s
+gurobi fijas w=1 s=2 T=30: factible=False ventanas=None t_total=30.13 s
+gurobi fijas w=1 s=3 T=30: factible=False ventanas=None t_total=30.13 s
+ga moviles w=1 s=2 T=300: factible=True ventanas=15 t_total=300.02 s
+
+gurobi moviles w=0 s=1 T=300: factible=True ventanas=143 t_total=3.19 s
+gurobi moviles w=0 s=2 T=300: factible=True ventanas=125 t_total=2.90 s
+gurobi moviles w=0 s=3 T=300: factible=True ventanas=130 t_total=3.96 s
+gurobi moviles w=0 s=4 T=300: factible=True ventanas=106 t_total=3.19 s
+gurobi moviles w=0 s=5 T=300: factible=True ventanas=127 t_total=3.88 s
+gurobi moviles w=1 s=1 T=30: factible=False ventanas=None t_total=30.12 s
+gurobi moviles w=1 s=2 T=30: factible=False ventanas=None t_total=30.14 s
+gurobi moviles w=1 s=3 T=30: factible=False ventanas=None t_total=30.13 s
+ga moviles w=1 s=3 T=300: factible=True ventanas=15 t_total=300.03 s
+
+
+ils fijas w=0 s=1 T=30: factible=True ventanas=131 t_total=7.66 s
+ils fijas w=0 s=2 T=30: factible=True ventanas=125 t_total=6.62 s
+ils fijas w=0 s=3 T=30: factible=True ventanas=135 t_total=8.82 s
+ils fijas w=0 s=4 T=30: factible=True ventanas=132 t_total=10.86 s
+ils fijas w=0 s=5 T=30: factible=True ventanas=138 t_total=3.19 s
+ils fijas w=0 s=6 T=30: factible=True ventanas=123 t_total=19.67 s
+ils fijas w=0 s=7 T=30: factible=True ventanas=127 t_total=3.40 s
+ils fijas w=0 s=8 T=30: factible=True ventanas=145 t_total=6.75 s
+ils fijas w=0 s=9 T=30: factible=True ventanas=137 t_total=14.28 s
+ils fijas w=0 s=10 T=30: factible=True ventanas=129 t_total=9.57 s
+its fijas w=0 s=2 T=30: factible=True ventanas=135 t_total=2.31 s
+its fijas w=0 s=6 T=30: factible=True ventanas=124 t_total=1.20 s
+its fijas w=0 s=10 T=30: factible=True ventanas=145 t_total=4.71 s
+a fijas w=0 s=5 T=30: factible=True ventanas=139 t_total=0.40 s
+sa fijas w=0 s=9 T=30: factible=True ventanas=133 t_total=0.28 s
+vns fijas w=0 s=3 T=30: factible=True ventanas=132 t_total=7.94 s
+vns fijas w=0 s=6 T=30: factible=True ventanas=136 t_total=27.88 s
+ns fijas w=0 s=10 T=30: factible=True ventanas=137 t_total=6.75 s
+lns fijas w=0 s=1 T=30: factible=True ventanas=113 t_total=2.19 s
+alns fijas w=0 s=5 T=30: factible=True ventanas=137 t_total=2.98 s
+alns fijas w=0 s=7 T=30: factible=True ventanas=145 t_total=20.15 s
+lns fijas w=0 s=10 T=30: factible=True ventanas=131 t_total=5.46 s
+fijas w=0 s=2 T=30: factible=True ventanas=119 t_total=0.87 s
+ga fijas w=0 s=4 T=30: factible=True ventanas=129 t_total=1.11 s
+ga fijas w=0 s=6 T=30: factible=True ventanas=127 t_total=1.45 s
+ga fijas w=0 s=7 T=30: factible=True ventanas=107 t_total=2.71 s
+ils fijas w=1 s=3 T=30: factible=True ventanas=78 t_total=30.04 s
+ils fijas w=1 s=8 T=30: factible=True ventanas=71 t_total=30.06 s
+its fijas w=1 s=2 T=30: factible=True ventanas=68 t_total=30.02 s
+iits fijas w=1 s=7 T=30: factible=True ventanas=71 t_total=30.03 sisa fijas w=1 s=2 T=30: factible=True ventanas=37 t_total=30.02 s
+sasa fijas w=1 s=7 T=30: factible=True ventanas=35 t_total=30.02 ssavns fijas w=1 s=2 T=30: factible=True ventanas=52 t_total=30.02 vnsvns fijas w=1 s=7 T=30: factible=True ventanas=63 t_total=30.04 vnsvnalns fijas w=1 s=2 T=30: factible=True ventanas=25 t_total=30.alnsalalns fijas w=1 s=7 T=30: factible=True ventanas=58 t_total=30.alnsalga fijas w=1 s=2 T=30: factible=True ventanas=24 t_total=30.02ga figa fijas w=1 s=7 T=30: factible=True ventanas=29 t_total=30.0ga fiils moviles w=0 s=2 T=30: factible=True ventanas=148 t_total=27.00 s
+es w=0 s=4 T=30: factible=True ventanas=143 t_total=25.52 s
+.66 s
+ils moviles w=0 s=8 T=30: factible=True ventanas=140 t_total=13.82 s
+ils moviles w=0 s=9 T=30: factible=True ventanas=114 t_total=11.73 s
+ts moviles w=0 s=6 T=30: factible=True ventanas=131 t_total=1.65 s
+its moviles w=0 s=7 T=30: factible=True ventanas=131 t_total=5.70 s
+ssa moviles w=0 s=2 T=30: factible=True ventanas=134 t_total=0.28 ssa moviles w=0 s=4 T=30: factible=True ventanas=138 t_total=0.50 s
+ssa moviles w=0 s=7 T=30: factible=True ventanas=120 t_total=1.18 s
+vns moviles w=0 s=1 T=30: factible=True ventanas=128 t_total=7.43 svns moviles w=0 s=5 T=30: factible=True ventanas=153 t_total=19.27 svns moviles w=0 s=7 T=30: factible=False ventanas=145 t_total=30.02 s
+
+alns moviles w=0 s=3 T=30: factible=True ventanas=131 t_total=9.15 s
+alns moviles w=0 s=7 T=30: factible=False ventanas=118 t_total=30.02 s
+ns moviles w=0 s=9 T=30: factible=True ventanas=135 t_total=6.65 s
+alns moviles w=0 s=10 T=30: factible=True ventanas=139 t_total=6.48 s
+moviles w=0 s=3 T=30: factible=True ventanas=134 t_total=3.18 s
+ga moviles w=0 s=6 T=30: factible=True ventanas=133 t_total=5.65 s
+ils moviles w=1 s=2 T=30: factible=False ventanas=132 t_total=30.02 silils moviles w=1 s=7 T=30: factible=True ventanas=69 t_total=30.07 silits moviles w=1 s=2 T=30: factible=True ventanas=93 t_total=30.04 sitiits moviles w=1 s=7 T=30: factible=True ventanas=85 t_total=30.04 itisa moviles w=1 s=2 T=30: factible=True ventanas=57 t_total=30.02 ssasasa moviles w=1 s=7 T=30: factible=True ventanas=48 t_total=30.02sasavns moviles w=1 s=2 T=30: factible=True ventanas=55 t_total=30.0vnvnsvns moviles w=1 s=7 T=30: factible=False ventanas=125 t_total=30vnvns aalns moviles w=1 s=2 T=30: factible=True ventanas=33 t_total=30.alns aalns moviles w=1 s=7 T=30: factible=False ventanas=116 t_total=3alns ga ga moviles w=1 s=2 T=30: factible=True ventanas=32 t_total=30.ga movga moviles w=1 s=7 T=30: factible=True ventanas=22 t_total=30.ga movga moviles w=1 s=10 T=30: factible=True ventanas=35 t_total=30.02 s
+gurobi fijas w=0 s=1 T=300: factible=True ventanas=124 t_total=1.77 s
+gurobi fijas w=0 s=2 T=300: factible=True ventanas=120 t_total=0.77 s
+gurobi fijas w=0 s=3 T=300: factible=True ventanas=142 t_total=0.65 s
+gurobi fijas w=0 s=4 T=300: factible=True ventanas=127 t_total=0.85 s
+gurobi fijas w=0 s=5 T=300: factible=True ventanas=127 t_total=1.56 s
+gurobi fijas w=1 s=1 T=30: factible=True ventanas=37 t_total=30.13 s
+gurobi fijas w=1 s=2 T=30: factible=True ventanas=116 t_total=30.13 s
+gurobi fijas w=1 s=3 T=30: factible=True ventanas=50 t_total=30.13 s
+gurobi fijas w=1 s=1 T=300: factible=True ventanas=1 t_total=104.36 s
+gurobi moviles w=0 s=1 T=300: factible=True ventanas=139 t_total=2.89 s
+gurobi moviles w=0 s=2 T=300: factible=True ventanas=137 t_total=3.30 s
+gurobi moviles w=0 s=3 T=300: factible=True ventanas=131 t_total=3.72 s
+gurobi moviles w=0 s=4 T=300: factible=True ventanas=110 t_total=3.27 s
+gurobi moviles w=0 s=5 T=300: factible=True ventanas=136 t_total=4.39 s
+gurobi moviles w=1 s=1 T=30: factible=True ventanas=122 t_total=31.84 s
+gurobi moviles w=1 s=2 T=30: factible=True ventanas=115 t_total=30.23 s
+gurobi moviles w=1 s=3 T=30: factible=True ventanas=121 t_total=30.17 s
+gurobi moviles w=1 s=1 T=300: factible=True ventanas=5 t_total=300.19 s

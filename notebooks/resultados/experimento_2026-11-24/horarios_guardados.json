@@ -1,0 +1,50 @@
+[
+ {
+  "escenario": "E1",
+  "metodo": "Gurobi (16 hilos)",
+  "ventanas": 124,
+  "archivo": "HORARIO CURSOS - E1 Fijas sin ventanas - Gurobi.xlsx"
+ },
+ {
+  "escenario": "E1",
+  "metodo": "SA (semilla 1)",
+  "ventanas": 134,
+  "archivo": "HORARIO CURSOS - E1 Fijas sin ventanas - SA.xlsx"
+ },
+ {
+  "escenario": "E2",
+  "metodo": "Gurobi (16 hilos, 300 s)",
+  "ventanas": 1,
+  "archivo": "HORARIO CURSOS - E2 Fijas con ventanas - Gurobi.xlsx"
+ },
+ {
+  "escenario": "E2",
+  "metodo": "ALNS (semilla 2, 300 s)",
+  "ventanas": 12,
+  "archivo": "HORARIO CURSOS - E2 Fijas con ventanas - ALNS.xlsx"
+ },
+ {
+  "escenario": "E3",
+  "metodo": "Gurobi (16 hilos)",
+  "ventanas": 139,
+  "archivo": "HORARIO CURSOS - E3 Moviles sin ventanas - Gurobi.xlsx"
+ },
+ {
+  "escenario": "E3",
+  "metodo": "SA (semilla 1)",
+  "ventanas": 123,
+  "archivo": "HORARIO CURSOS - E3 Moviles sin ventanas - SA.xlsx"
+ },
+ {
+  "escenario": "E4",
+  "metodo": "Gurobi (16 hilos, 300 s)",
+  "ventanas": 5,
+  "archivo": "HORARIO CURSOS - E4 Moviles con ventanas - Gurobi.xlsx"
+ },
+ {
+  "escenario": "E4",
+  "metodo": "ALNS (semilla 1, 300 s)",
+  "ventanas": 15,
+  "archivo": "HORARIO CURSOS - E4 Moviles con ventanas - ALNS.xlsx"
+ }
+]
