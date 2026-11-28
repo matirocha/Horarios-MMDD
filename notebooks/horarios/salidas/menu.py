@@ -151,7 +151,7 @@ class MenuInteractivo:
         estado = "✅ FACTIBLE (100% Restricciones Duras Cumplidas)" if auditoria['valido'] else "❌ CONFLICTOS"
         print(f"  Estado Global: {estado}")
         print("-" * 70)
-        print(f"  • Cursos programados:              {m['cursos_auditados']} (24 regulares + 3 párvulos)")
+        print(f"  • Cursos programados:              {m['cursos_auditados']}")
         print(f"  • Total bloques asignados:         {m['total_bloques_asignados']} / {m['total_bloques_esperados']}")
         print(f"  • Colisiones docentes:             {m['colisiones_docentes']}")
         print(f"  • Errores de carga o jornada:      {m['errores_carga']}")

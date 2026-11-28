@@ -7,6 +7,9 @@ Página web interactiva para revisar dos horarios del colegio:
 | **2026** | Horario **oficial**, leído tal cual de `data/Data 2026/HORARIO CURSOS 2026.xlsx`. |
 | **2027** | Horario **generado** por el motor de `notebooks/`. Hay varias **instancias generadas** y en **Configuración** se elige cuál se muestra; la predeterminada es el *Horario del 6 de octubre*. |
 
+Los dos horarios son de los 24 cursos de 1° básico a 4° medio: desde noviembre de 2026 no incluyen a
+Prekínder A, Kínder A ni Kínder B (antes se programaba su Educación Física).
+
 Funciona abriendo `index.html` directamente en el navegador, sin instalar nada ni levantar un servidor.
 
 ## Cómo abrirla
@@ -28,12 +31,12 @@ vistas, de la tarjeta del menú y de los documentos que se descargan, y se recue
 
 | Instancia | Origen | Ventanas |
 | :--- | :--- | ---: |
-| **Horario del 6 de octubre** (predeterminada) | Semilla 3 con el motor de octubre (commit `253c7d6`), cuando el modelo incluía el Patio Santo Domingo (f(x) = 1000·H + 1·P). Recuperado de git; ese motor lo reproduce exacto. | 116 |
-| Horario del 3 de noviembre | Semilla 3 con el motor de noviembre (commits `a554782` a `1159c14`, sin el Patio: f(x) = 1000·H). | 130 |
+| **Horario del 6 de octubre** (predeterminada) | Semilla 3 con el motor de octubre (commit `253c7d6`), cuando el modelo incluía el Patio Santo Domingo (f(x) = 1000·H + 1·P). Recuperado de git; ese motor lo reproduce exacto. | 118 |
+| Horario del 3 de noviembre | Semilla 3 con el motor de noviembre (commits `a554782` a `1159c14`, sin el Patio: f(x) = 1000·H). | 132 |
 
 Las instancias que empiezan con **E1** a **E4** son los 8 horarios del informe de comparación de
-metodologías (`Outputs/Comparacion_Metodologias_Gurobi_vs_Metaheuristicas.pdf`): Gurobi y la mejor
-metaheurística en cada escenario (franjas fijas o móviles, con o sin ventanas en f(x)). Las agrega
+metodologías (`Outputs/Comparacion_Metodologias_CPSAT_vs_Metaheuristicas.pdf`, 28 de noviembre de 2026): el
+modelo matemático resuelto con CP-SAT y la mejor metaheurística en cada escenario (franjas fijas o móviles, con o sin ventanas en f(x)). Las agrega
 `python notebooks/exportar_horarios_comparacion.py`, que también escribe sus Excel en
 `Outputs/Horarios Generados Comparacion/`.
 
@@ -75,6 +78,7 @@ del Excel oficial 2026).
 - *English skills* se reconoce por la sala ELECTIVO 1 de la hoja `SALAS ELECTIVOS` o por el relleno amarillo.
 - Las franjas de electivos de 3° y 4° medio, por sus etiquetas (`CHP 3AB`, `LE-QU-EC S. 1`, …).
 - El recinto de Ed. Física, por la hoja `GIMNASIOS`.
+- Las hojas de Prekínder y Kínder no se leen: los párvulos ya no se programan.
 - El Excel no indica qué docente dicta cada clase: se asignan según la distribución horaria 2026 del
   motor. Por eso la auditoría 2026 muestra choques de docentes donde esa distribución no calza con la grilla.
 
@@ -82,7 +86,7 @@ del Excel oficial 2026).
 
 | Vista | Qué muestra |
 | :--- | :--- |
-| **Cursos** | Vista simple de la semana de un curso: se elige con el botón *Horario de*, que abre los cursos ordenados por ciclo (un botón A/B por nivel), cada clase muestra la asignatura y sus docentes, cada día indica su hora de salida y los recreos y la colación aparecen rotulados con su horario en los días que corresponden. Los electivos de 3° y 4° medio aparecen con nombres comunes; párvulos muestra sus 2 clases de Ed. Física. El plan de estudios queda plegado al final. |
+| **Cursos** | Vista simple de la semana de un curso: se elige con el botón *Horario de*, que abre los cursos ordenados por ciclo (un botón A/B por nivel), cada clase muestra la asignatura y sus docentes, cada día indica su hora de salida y los recreos y la colación aparecen rotulados con su horario en los días que corresponden. Los electivos de 3° y 4° medio aparecen con nombres comunes. El plan de estudios queda plegado al final. |
 | **Docentes** | Grilla de los 37 docentes con sus ventanas, carga por día y distribución horaria. |
 | **Salas y gimnasios** | Ocupación de los 3 recintos deportivos y las 12 salas, incluidos los bloqueos de pastoral. |
 | **Por bloque** | Todo el colegio en un momento de la semana: qué tiene cada curso, docentes sin clase y salas en uso. El botón *Recorrer la semana* avanza bloque a bloque. |
@@ -148,9 +152,9 @@ entre visitas). Con el modo activo:
 f(x) = 1000 · violaciones duras + w<sub>V</sub> · ventanas docentes. Las metaheurísticas lo hacen en dos fases: primero
 la búsqueda de siempre hasta el primer horario sin violaciones duras (mismos pasos que con el interruptor apagado) y
 después, con el tiempo que queda, bajan las ventanas; como f(x) = 0 exigiría cero ventanas, casi siempre usan todo el
-tiempo máximo. El resultado muestra los pasos de cada fase y las ventanas con que partió la búsqueda. En las semillas 1
-a 10 con 30 s, el GA deja 31,6 ventanas en promedio, ALNS 39,3 y SA 44,4 (sin el interruptor, unas 130); Gurobi, con
-30 s, 40 (detalle en el README del repositorio). En las metaheurísticas el peso solo importa frente a las violaciones
+tiempo máximo. El resultado muestra los pasos de cada fase y las ventanas con que partió la búsqueda. En el informe de
+comparación (franjas fijas, semillas 1 a 10 con 30 s), el GA deja 31,1 ventanas en promedio, ALNS 35,4 y SA 42,6 (sin
+el interruptor, unas 130); el modelo con CP-SAT y 16 hilos, 3,3 (con 1 hilo, 125). En las metaheurísticas el peso solo importa frente a las violaciones
 duras, que ahí son penalizaciones: con w<sub>V</sub> = 1 una violación (1000) pesa más que todas las ventanas de un
 horario y el resultado no cambia con otro peso mientras w<sub>V</sub> · ventanas < 1000.
 
@@ -160,8 +164,8 @@ menos de un segundo. Encendido, el objetivo pasa a ser min w<sub>V</sub> · Σ v
 v<sub>tdb</sub> = 1 si el docente t tiene libre el bloque b del día d entre dos de sus clases (una *ventana*, la misma
 definición de la Auditoría). Las violaciones duras siguen siendo restricciones (no se cambian por menos ventanas), así
 que el peso no compite con nada: **cualquier valor positivo lleva al mismo horario óptimo**, y solo escala el valor del
-objetivo (w<sub>V</sub> = 10 informa 10 veces las ventanas). Lo que cambia es la dificultad: el modelo pasa de 7010 a 11 116
-variables (1122 son las ventanas posibles v<sub>tdb</sub>; el resto, auxiliares) y de 3492 a 10 212 restricciones, y
+objetivo (w<sub>V</sub> = 10 informa 10 veces las ventanas). Lo que cambia es la dificultad: el modelo pasa de 6920 a 11 026
+variables (1122 son las ventanas posibles v<sub>tdb</sub>; el resto, auxiliares) y de 3384 a 10 104 restricciones, y
 deja de ser un problema de factibilidad para ser uno de optimización. Por ejemplo, con Gurobi y 90 s
 (noviembre de 2026): w<sub>V</sub> = 0 da un horario factible en 0,6 s con 131 ventanas; w<sub>V</sub> = 1 llega a 19
 ventanas y w<sub>V</sub> = 10 a 23 (230 / 10), las dos con cota inferior de 1 ventana y sin probar optimalidad (las

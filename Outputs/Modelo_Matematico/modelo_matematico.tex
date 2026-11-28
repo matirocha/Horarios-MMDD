@@ -51,7 +51,7 @@
 \begin{center}
   {\LARGE\bfseries Modelo matemático del horario escolar}\\[4pt]
   {\large Programación lineal entera usada en el Prototipo~2 --- Colegio MMDD}\\[6pt]
-  {\small Taller de Gestión de Operaciones --- Grupo 5 \quad·\quad 25 de noviembre de 2026}
+  {\small Taller de Gestión de Operaciones --- Grupo 5 \quad·\quad 28 de noviembre de 2026}
 \end{center}
 
 \section*{Resumen}
@@ -72,8 +72,8 @@ lo usan las pestañas \emph{Resolver}, \emph{Comparar} y el \emph{aviso de facti
   \item Con el interruptor \emph{Minimizar ventanas docentes} apagado ($w_V = 0$) basta encontrar un horario
         factible. Encendido ($w_V > 0$), el modelo minimiza además las \textbf{ventanas docentes}: bloques libres
         de un docente entre dos de sus clases del mismo día.
-  \item Con los datos 2026 y franjas de electivos fijas tiene 7.010 variables binarias y 3.492 restricciones;
-        con ventanas, 11.116 variables y 10.212 restricciones.
+  \item Con los datos 2026 y franjas de electivos fijas tiene 6.920 variables binarias y 3.384 restricciones;
+        con ventanas, 11.026 variables y 10.104 restricciones.
 \end{itemize}
 \end{recuadro}
 
@@ -87,9 +87,7 @@ Los datos de entrada son los del año 2026 (\texttt{data/Data 2026}): las mallas
 El horario que se genera es la propuesta para 2027.
 
 \begin{itemize}
-  \item \textbf{27 cursos}: 24 regulares (1\textdegree{} básico a 4\textdegree{} medio, secciones A y B) y
-        3 de párvulos (Prekínder A, Kínder A y Kínder B), de los que solo se programa la Educación Física,
-        porque comparten docente y gimnasio con básica.
+  \item \textbf{24 cursos}: de 1\textdegree{} básico a 4\textdegree{} medio, secciones A y B.
   \item \textbf{37 docentes}. La asignación docente es un dato (no se decide): el modelo solo decide
         \emph{cuándo} se dicta cada sesión.
   \item \textbf{Co-docencia}: English skills (dos docentes de Inglés) y Artes Visuales / Música en media
@@ -167,7 +165,6 @@ Cursos & Lu & Ma & Mi & Ju & Vi & Bloques semanales \\
 8\textdegree{} básico A & 6 & 8 & 7 & 8 & 8 & 37 \\
 1\textdegree{} y 2\textdegree{} medio (A y B) & 8 & 8 & 8 & 8 & 8 & 40 \\
 3\textdegree{} y 4\textdegree{} medio (A y B) & 10 & 8 & 8 & 8 & 8 & 42 \\
-Prekínder A, Kínder A y B (supuesto: solo mañana) & 6 & 6 & 6 & 6 & 6 & 30 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -207,7 +204,7 @@ Símbolo & Significado \\
 $D$ & Días, de lunes a viernes; $|D| = 5$. \\
 $B = \{1,\dots,10\}$ & Bloques pedagógicos de 45 minutos. \\
 $\Pi$ & Pares pedagógicos $\{(1,2),(3,4),(5,6),(7,8),(9,10)\}$. \\
-$C = C^{R} \cup C^{P}$ & Cursos: 24 regulares ($C^{R}$) y 3 de párvulos ($C^{P}$). \\
+$C$ & Cursos: los 24 de 1\textdegree{} básico a 4\textdegree{} medio. \\
 $J_c$ & Jornada del curso $c$: $J_c = \{(d,b) : d \in D,\ 1 \le b \le \beta_{cd}\}$. \\
 $E_c$ & Celdas de $c$ ocupadas por las franjas de electivos fijas ($E_c = \emptyset$ salvo en 3\textdegree{} y 4\textdegree{} medio). \\
 $X_c = J_c \setminus E_c$ & Celdas que el modelo debe llenar en el curso $c$; $X_c^{d}$ son las del día $d$. \\
@@ -217,7 +214,7 @@ $L$ & Lecciones; $L_c$ son las del curso $c$ y $c(l)$ el curso de la lección $l
 $T_l \subseteq T$ & Docentes de la lección $l$ (dos en co-docencia). $L_t = \{l \in L : t \in T_l\}$ son las lecciones del docente $t$. \\
 $\Phi_c$ & Asignaturas (familias) del curso $c$; $\varphi(l)$ es la de la lección $l$ y $L_c^{f} = \{l \in L_c : \varphi(l) = f\}$. English skills pertenece a la familia de Inglés. \\
 $L^{\EI}$ & Lecciones que usan la sala de English skills. \\
-$G = \{\mathrm{A}, \mathrm{B}\}$ & Gimnasios. $L^{g}$ son las lecciones de Educación Física que van al gimnasio $g$: el B para párvulos y 1\textdegree{} a 4\textdegree{} básico, el A para 5\textdegree{} básico a 4\textdegree{} medio. \\
+$G = \{\mathrm{A}, \mathrm{B}\}$ & Gimnasios. $L^{g}$ son las lecciones de Educación Física que van al gimnasio $g$: el B para 1\textdegree{} a 4\textdegree{} básico, el A para 5\textdegree{} básico a 4\textdegree{} medio. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -234,7 +231,7 @@ Símbolo & Significado \\
 \midrule
 $\beta_{cd}$ & Último bloque lectivo del curso $c$ el día $d$ (Tabla~\ref{tab:jornadas}). \\
 $h_l$ & Horas semanales de la lección $l$ (malla 2026). \\
-$\dobles_l,\ \simples_l$ & Sesiones dobles y simples de $l$: $\dobles_l = \lfloor h_l / 2 \rfloor$ y $\simples_l = h_l \bmod 2$ en los cursos regulares; en párvulos, $\dobles_l = 0$ y $\simples_l = h_l$. \\
+$\dobles_l,\ \simples_l$ & Sesiones dobles y simples de $l$: $\dobles_l = \lfloor h_l / 2 \rfloor$ y $\simples_l = h_l \bmod 2$. \\
 $F_{tdb} \in \{0,1\}$ & 1 si el docente $t$ dicta un electivo fijo en la celda $(d,b)$. \\
 $\kappa^{\EI} = 1$ & Capacidad de la sala de English skills (cursos por bloque). \\
 $w_V \ge 0$ & Peso de las ventanas docentes en la función objetivo (0 por defecto). \\
@@ -244,7 +241,7 @@ $w_V \ge 0$ & Peso de las ventanas docentes en la función objetivo (0 por defec
 
 Por ejemplo, Lenguaje de 1\textdegree{} básico A, con 8 horas, da 4 sesiones dobles; Lenguaje de
 4\textdegree{} medio B, con 3 horas, da 1 doble y 1 simple.
-En los cursos regulares las horas de todas las lecciones suman exactamente las celdas disponibles,
+En cada curso las horas de todas las lecciones suman exactamente las celdas disponibles,
 $\sum_{l \in L_c} h_l = |X_c|$, de modo que la jornada queda completa.
 
 % =============================================================================================
@@ -306,12 +303,11 @@ Cada lección recibe exactamente sus sesiones dobles y simples:
 
 \subsection*{\R2 Jornada completa}
 
-En un curso regular cada celda de su jornada tiene exactamente una actividad (no hay huecos ni dos
-clases a la vez). En párvulos, que solo programan Educación Física, cada celda tiene a lo más una:
-\begin{align}
-  \sum_{l \in L_c} o_{lx} &= 1 && \forall\, c \in C^{R},\ x \in X_c, \label{eq:r2a}\\
-  \sum_{l \in L_c} o_{lx} &\le 1 && \forall\, c \in C^{P},\ x \in X_c. \label{eq:r2b}
-\end{align}
+Cada celda de la jornada de un curso tiene exactamente una actividad (no hay huecos ni dos clases a la vez):
+\begin{equation}
+  \sum_{l \in L_c} o_{lx} = 1 \qquad \forall\, c \in C,\ x \in X_c.
+  \label{eq:r2}
+\end{equation}
 
 \subsection*{\R3 Una sesión diaria por asignatura}
 
@@ -420,7 +416,7 @@ auditoría del Prototipo~2 y las metaheurísticas.
   \text{s.a.}\quad
   & \textstyle\sum_{p \in P_{c(l)}} y_{lp} = \dobles_l, \quad \sum_{x \in X_{c(l)}} z_{lx} = \simples_l
     && \forall\, l \in L && \R1\\
-  & \textstyle\sum_{l \in L_c} o_{lx} = 1 \ \ (c \in C^{R}), \qquad \sum_{l \in L_c} o_{lx} \le 1 \ \ (c \in C^{P})
+  & \textstyle\sum_{l \in L_c} o_{lx} = 1
     && \forall\, c \in C,\ x \in X_c && \R2\\
   & \textstyle\sum_{l \in L_c^{f}} \bigl( \sum_{p \in P_c^{d}} y_{lp} + \sum_{x \in X_c^{d}} z_{lx} \bigr) \le 1
     && \forall\, c \in C,\ f \in \Phi_c,\ d \in D && \R3\\
@@ -449,7 +445,7 @@ las garantiza:
   \item \textbf{Bloques dobles en pares pedagógicos}: $y_{lp}$ solo existe para pares de $P_c$, así que
         una sesión doble nunca cruza un recreo ni la colación.
   \item \textbf{Las asignaturas se dictan en bloques de 90 minutos} siempre que sus horas lo permitan:
-        $\dobles_l = \lfloor h_l/2 \rfloor$ (en los datos 2026, 392 sesiones dobles y 80 simples con las
+        $\dobles_l = \lfloor h_l/2 \rfloor$ (en los datos 2026, 392 sesiones dobles y 74 simples con las
         franjas fijas).
   \item \textbf{Jornada de cada curso}: las variables solo existen en celdas de $X_c \subseteq J_c$.
   \item \textbf{Asignación docente y jefaturas}: $T_l$ viene de la distribución horaria 2026 (la
@@ -458,7 +454,6 @@ las garantiza:
         fuera de $X_c$, y sus docentes se descuentan con $F_{tdb}$ en \R4.
   \item \textbf{Bloqueos de pastoral} de las salas de electivos: caen en la colación y los bloques 9--10
         de martes y jueves, fuera de la jornada de 3\textdegree{} y 4\textdegree{} medio.
-  \item \textbf{Párvulos solo en la mañana} (supuesto): su jornada llega hasta el bloque 6.
 \end{itemize}
 
 % =============================================================================================
@@ -480,8 +475,8 @@ lección $\ell_{nk}$ compartida por las secciones $n\mathrm{A}$ y $n\mathrm{B}$:
         en días distintos;
   \item sus docentes (los de todos sus grupos) entran en $T_{\ell}$ y en \R4.
 \end{itemize}
-En esta variante no hay celdas fijas: $E_c = \emptyset$, $X_c = J_c$ y $F_{tdb} = 0$. El modelo crece de 285
-a 291 lecciones y de 7.010 a 7.748 variables binarias.
+En esta variante no hay celdas fijas: $E_c = \emptyset$, $X_c = J_c$ y $F_{tdb} = 0$. El modelo crece de 282
+a 288 lecciones y de 6.920 a 7.658 variables binarias.
 
 \subsection{Modo elástico (aviso de factibilidad)}
 \label{sec:elastico}
@@ -542,27 +537,27 @@ las ventanas ($w_V > 0$).}
 \midrule
 \rowcolor{cgrupo}\multicolumn{5}{@{}l}{\textit{Variables}} \\
 $y_{lp}$ (sesiones dobles) & 4.330 & 4.330 & 4.780 & 4.780 \\
-$z_{lx}$ (sesiones simples) & 2.680 & 2.680 & 2.968 & 2.968 \\
+$z_{lx}$ (sesiones simples) & 2.590 & 2.590 & 2.878 & 2.878 \\
 $a_{tdb}$, $e_{tdb}$ (auxiliares) & -- & 2.984 & -- & 3.004 \\
 $v_{tdb}$ (ventanas posibles) & -- & 1.122 & -- & 1.132 \\
-\textbf{Total} & \textbf{7.010} & \textbf{11.116} & \textbf{7.748} & \textbf{11.884} \\
+\textbf{Total} & \textbf{6.920} & \textbf{11.026} & \textbf{7.658} & \textbf{11.794} \\
 \rowcolor{cgrupo}\multicolumn{5}{@{}l}{\textit{Restricciones}} \\
-\R1 Carga horaria & 323 & 323 & 329 & 329 \\
-\R2 Jornada completa & 948 & 948 & 1.020 & 1.020 \\
-\R3 Una sesión diaria por asignatura & 611 & 611 & 645 & 645 \\
+\R1 Carga horaria & 320 & 320 & 326 & 326 \\
+\R2 Jornada completa & 858 & 858 & 930 & 930 \\
+\R3 Una sesión diaria por asignatura & 596 & 596 & 630 & 630 \\
 \R4 Docentes sin choques & 1.490 & 1.490 & 1.502 & 1.502 \\
 \R5 Sala de English skills & 40 & 40 & 40 & 40 \\
 \R6 Gimnasios & 80 & 80 & 80 & 80 \\
 \R7 Ventanas docentes & -- & 6.720 & -- & 6.770 \\
-\textbf{Total} & \textbf{3.492} & \textbf{10.212} & \textbf{3.616} & \textbf{10.386} \\
+\textbf{Total} & \textbf{3.384} & \textbf{10.104} & \textbf{3.508} & \textbf{10.278} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-{\small Otros números de la instancia con franjas fijas: 285 lecciones (26 con co-docencia, 18 de English
-skills y 27 de Educación Física: 16 en el gimnasio A y 11 en el B), 948 celdas por llenar (1.020 de
-jornada menos 72 de electivos fijos), 463 pares disponibles y 156 celdas con $F_{tdb} = 1$. Conteos
-obtenidos al construir el modelo con \texttt{ModeloMatematico} el 25 de noviembre de 2026.\par}
+{\small Otros números de la instancia con franjas fijas: 282 lecciones (26 con co-docencia, 18 de English
+skills y 24 de Educación Física: 16 en el gimnasio A y 8 en el B), 858 celdas por llenar (930 de
+jornada menos 72 de electivos fijos), 418 pares disponibles y 156 celdas con $F_{tdb} = 1$. Conteos
+obtenidos al construir el modelo con \texttt{ModeloMatematico} el 28 de noviembre de 2026.\par}
 
 % =============================================================================================
 \section{Resolución y resultados de referencia}
@@ -571,7 +566,7 @@ El modelo se escribe una sola vez sobre la interfaz de OR-Tools (\texttt{pywrapl
 \textbf{Gurobi} (a través de \texttt{gurobipy}, solver por defecto cuando hay licencia completa) o con
 CP-SAT, HiGHS, SCIP o CBC. Gurobi se usa directamente y no a través de OR-Tools, porque en algunos
 equipos OR-Tools cierra el proceso al cargar Gurobi 13. La Tabla~\ref{tab:resultados} resume los tiempos
-y las ventanas obtenidos con los datos 2026.
+y las ventanas que obtiene CP-SAT con los datos 2026.
 
 \begin{table}[tbp]
 \centering
@@ -582,18 +577,17 @@ y las ventanas obtenidos con los datos 2026.
 \toprule
 Caso & Resultado \\
 \midrule
-$w_V = 0$, franjas fijas & Horario factible en menos de 1\,s: Gurobi 0,85\,s (16 hilos, mediana) y 1,26\,s (1 hilo); CP-SAT 0,28\,s. \\
-$w_V = 0$, franjas móviles & Gurobi 3,13\,s (16 hilos, mediana); CP-SAT 0,37\,s. \\
-$w_V > 0$, franjas fijas, 300\,s & Gurobi llega a \textbf{1 ventana} en todo el colegio y demuestra que es el óptimo (a los 104\,s con 16 hilos). Sin ventanas en el objetivo, un horario factible tiene unas 130. \\
-$w_V > 0$, franjas móviles, 300\,s & Gurobi (16 hilos) llega a 5 ventanas, sin demostrar optimalidad. \\
-$w_V > 0$, 30\,s & Gurobi con 1 hilo no alcanza a encontrar un horario factible; con 16 hilos deja 68 (fijas) y 119 (móviles) en promedio. \\
+$w_V = 0$, franjas fijas & Horario factible en 0,27--0,28\,s (3 ejecuciones). Sin ventanas en el objetivo, ese horario tiene 128 ventanas. \\
+$w_V = 0$, franjas móviles & Horario factible en 0,34--0,35\,s (3 ejecuciones), con 142 ventanas. \\
+$w_V > 0$, franjas fijas, hasta 300\,s & \textbf{1 ventana} en todo el colegio, con el óptimo demostrado a los 47\,s (cota inferior 1). \\
+$w_V > 0$, franjas móviles, 300\,s & 1 ventana, sin demostrar optimalidad (cota inferior 0): al poder mover las franjas, en teoría podría llegar a 0. \\
 \bottomrule
 \end{tabularx}
 
 \smallskip
-{\footnotesize Gurobi: informe \emph{Gurobi frente a metaheurísticas} (24 de noviembre de 2026), AMD Ryzen 7
-7700. CP-SAT: ejecución de verificación del 25 de noviembre de 2026 en el mismo equipo; en ambos casos el
-horario se validó con $H(x) = 0$.\par}
+{\footnotesize CP-SAT (OR-Tools) con sus hilos por defecto, 28 de noviembre de 2026. Cada horario se validó con
+la función $f(x)$ de las metaheurísticas ($H(x) = 0$) y con la auditoría del Prototipo~2. Los tiempos de Gurobi se
+volverán a medir con estos datos cuando se renueve su licencia.\par}
 \end{table}
 
 \begin{recuadro}{¿Por qué el óptimo con franjas fijas es 1 ventana y no 0?}
@@ -601,8 +595,8 @@ El docente \emph{Lenguaje~1} dicta 4 franjas de electivos fijas, que le dejan li
 miércoles 3--4 entre clases fijas. Fuera de los electivos solo hace clases en 3\textdegree{}A,
 3\textdegree{}B y 4\textdegree{}B, pero 3\textdegree{}A y B tienen su tercera franja justo en esos bloques.
 Solo puede usar Lenguaje de 4\textdegree{}B: 3 horas, una sesión doble y una simple en días distintos
-por \R3, que cubren 3 de los 4 bloques. Siempre le queda 1 ventana. La cota inferior de Gurobi coincide con este
-argumento.
+por \R3, que cubren 3 de los 4 bloques. Siempre le queda 1 ventana. CP-SAT encuentra un horario con exactamente
+1 ventana y su cota inferior coincide con este argumento.
 \end{recuadro}
 
 % =============================================================================================

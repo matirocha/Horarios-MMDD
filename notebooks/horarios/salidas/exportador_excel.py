@@ -262,7 +262,7 @@ class ExportadorExcel:
         Crea el libro de cursos con la estructura y el diseño de HORARIO CURSOS 2026.xlsx:
         - Hoja 'SALAS ELECTIVOS' (English skills, electivos, artes, música y pastoral).
         - Hoja 'GIMNASIOS' (Gimnasio A y Gimnasio B).
-        - Hojas de párvulos (Ed. Física) y una hoja por cada uno de los 24 cursos.
+        - Una hoja por cada uno de los 24 cursos (y por cada curso de párvulos, si los hubiera).
         - Hoja 'AUDITORIA' con la verificación de restricciones.
         """
         os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)

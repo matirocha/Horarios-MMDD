@@ -1,0 +1,50 @@
+[
+ {
+  "escenario": "E1",
+  "metodo": "CP-SAT (16 hilos)",
+  "ventanas": 128,
+  "archivo": "HORARIO CURSOS - E1 Fijas sin ventanas - CP-SAT.xlsx"
+ },
+ {
+  "escenario": "E1",
+  "metodo": "SA (semilla 1)",
+  "ventanas": 133,
+  "archivo": "HORARIO CURSOS - E1 Fijas sin ventanas - SA.xlsx"
+ },
+ {
+  "escenario": "E2",
+  "metodo": "CP-SAT (16 hilos, 300 s)",
+  "ventanas": 1,
+  "archivo": "HORARIO CURSOS - E2 Fijas con ventanas - CP-SAT.xlsx"
+ },
+ {
+  "escenario": "E2",
+  "metodo": "ALNS (semilla 2, 300 s)",
+  "ventanas": 12,
+  "archivo": "HORARIO CURSOS - E2 Fijas con ventanas - ALNS.xlsx"
+ },
+ {
+  "escenario": "E3",
+  "metodo": "CP-SAT (16 hilos)",
+  "ventanas": 142,
+  "archivo": "HORARIO CURSOS - E3 Moviles sin ventanas - CP-SAT.xlsx"
+ },
+ {
+  "escenario": "E3",
+  "metodo": "SA (semilla 1)",
+  "ventanas": 138,
+  "archivo": "HORARIO CURSOS - E3 Moviles sin ventanas - SA.xlsx"
+ },
+ {
+  "escenario": "E4",
+  "metodo": "CP-SAT (16 hilos, 300 s)",
+  "ventanas": 1,
+  "archivo": "HORARIO CURSOS - E4 Moviles con ventanas - CP-SAT.xlsx"
+ },
+ {
+  "escenario": "E4",
+  "metodo": "GA (semilla 2, 300 s)",
+  "ventanas": 16,
+  "archivo": "HORARIO CURSOS - E4 Moviles con ventanas - GA.xlsx"
+ }
+]

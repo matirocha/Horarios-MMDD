@@ -57,8 +57,11 @@ class DatosColegio:
         '4° MEDIO A', '4° MEDIO B'
     ]
 
-    # Párvulos: solo se programa su Educación Física (comparten docente y Gimnasio B con básica)
-    CURSOS_PARVULOS = ['PREKINDER A', 'KINDER A', 'KINDER B']
+    # Párvulos: desde noviembre de 2026 no se programan (antes se incluía la Educación Física de
+    # Prekínder A, Kínder A y Kínder B). El motor sigue admitiendo cursos de párvulos (solo sesiones
+    # simples y a lo más una clase por bloque): para agregar uno, ponerlo aquí y sumar su jornada en
+    # JORNADAS y su malla en get_malla_curricular.
+    CURSOS_PARVULOS = []
 
     # Último bloque lectivo de cada día (lunes a viernes) según las mallas 2026.
     # En los datos oficiales 5°A/5°B y 8°A/8°B no comparten la misma jornada.
@@ -75,8 +78,6 @@ class DatosColegio:
         '2° MEDIO A': (8, 8, 8, 8, 8), '2° MEDIO B': (8, 8, 8, 8, 8),
         '3° MEDIO A': (10, 8, 8, 8, 8), '3° MEDIO B': (10, 8, 8, 8, 8),
         '4° MEDIO A': (10, 8, 8, 8, 8), '4° MEDIO B': (10, 8, 8, 8, 8),
-        # Supuesto: la Ed. Física de párvulos se dicta en la jornada de mañana (bloques 1 a 6)
-        'PREKINDER A': (6, 6, 6, 6, 6), 'KINDER A': (6, 6, 6, 6, 6), 'KINDER B': (6, 6, 6, 6, 6),
     }
 
     # Dotación docente 2026, agrupada como en DISTRIBUCIÓN HORARIA 2026.docx
@@ -322,17 +323,17 @@ class DatosColegio:
 
     @classmethod
     def zona_deportiva(cls, curso):
-        """Gimnasio del curso: B para párvulos y 1° a 4° básico; A para 5° básico a 4° medio."""
+        """Gimnasio del curso: B para 1° a 4° básico (y párvulos, si los hubiera); A para 5° básico a 4° medio."""
         if cls.es_parvulo(curso) or ('BÁSICO' in curso and curso[0] in '1234'):
             return 'GIMNASIO B'
         return 'GIMNASIO A'
 
     @classmethod
     def codigo_corto(cls, curso):
-        """Código del colegio en gimnasios: '1a' (1° básico A), '5A' (5° básico A), '1A' (1° medio A), 'Pk'."""
-        if cls.es_parvulo(curso):
-            return {'PREKINDER A': 'Pk', 'KINDER A': 'Ka', 'KINDER B': 'Kb'}[curso]
+        """Código del colegio en gimnasios: '1a' (1° básico A), '5A' (5° básico A), '1A' (1° medio A)."""
         numero, seccion = curso[0], curso[-1]
+        if cls.es_parvulo(curso):
+            return f"{numero}{seccion.lower()}"
         if 'BÁSICO' in curso and numero in '1234':
             return f"{numero}{seccion.lower()}"
         return f"{numero}{seccion}"
@@ -381,12 +382,6 @@ class DatosColegio:
         AM = 'Sala de Artes y Música'
         NR = 'C. Naturales y Religión'
         malla = {}
-
-        # ---------------------------------------------------------------------
-        # PÁRVULOS (solo Educación Física: 2 bloques simples en días distintos)
-        # ---------------------------------------------------------------------
-        for c in cls.CURSOS_PARVULOS:
-            malla[c] = [('Educación Física y Salud', 2, 'Ed. Física 2', 'Gimnasio')]
 
         # ---------------------------------------------------------------------
         # 1° BÁSICO A (38 horas)

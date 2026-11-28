@@ -12,7 +12,7 @@ una solución del modelo cumple todas las restricciones duras, igual que un hora
 con costo 0 de las metaheurísticas.
 
 CONJUNTOS
-  C            cursos (24 regulares C_R y 3 de párvulos C_P).
+  C            cursos: los 24 regulares (C_R). C_P son los de párvulos, que hoy no se programan (vacío).
   D            días (lunes a viernes);  B = {1..10} bloques de 45 min.
   X_c          celdas (d, b) de la jornada del curso c no ocupadas por electivos fijos.
   P_c          pares pedagógicos p = {(d,b), (d,b+1)} con b impar, ambos en X_c.

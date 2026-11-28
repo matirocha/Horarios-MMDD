@@ -18,8 +18,8 @@ Prepara los dos horarios que se eligen en el menú de inicio de la página:
 Todos se auditan con el mismo validador y tienen el mismo formato:
 
   - Bloques, recreos y días de la semana.
-  - Los 24 cursos regulares y los 3 niveles de párvulos (jornada, profesor/a jefe,
-    tabla de horas y grilla semanal).
+  - Los 24 cursos (jornada, profesor/a jefe, tabla de horas y grilla semanal).
+    Desde noviembre de 2026 no se incluyen los párvulos (DatosColegio.CURSOS_PARVULOS está vacío).
   - Los 37 docentes (departamento, jefatura, grilla semanal y distribución horaria).
   - Las salas de especialidad y los recintos deportivos (ocupación y bloqueos de pastoral).
   - Las franjas de electivos de 3° y 4° medio y el informe de auditoría.
@@ -56,7 +56,7 @@ ANIO_OFICIAL = 2026     # Horario vigente, leído del Excel del colegio
 ANIO_GENERADO = 2027    # Horario propuesto por el motor
 CURSO_MUESTRA = '3° MEDIO A'   # Curso cuya semana se dibuja en la tarjeta de cada año del menú
 
-# Ciclos en los que se agrupan los cursos en el selector de la página
+# Ciclos en los que se agrupan los cursos en el selector de la página (los que no tienen cursos no se exportan)
 CICLOS = [
     ('parvulos', 'Educación Parvularia'),
     ('basica1', 'Primer ciclo básico'),
@@ -67,7 +67,7 @@ CICLOS = [
 # Salas y recintos que muestra la vista "Salas y gimnasios": (nombre, tipo, descripción)
 ESPACIOS = [
     ('GIMNASIO A', 'recinto', 'Educación Física de 5° básico a 4° medio'),
-    ('GIMNASIO B', 'recinto', 'Educación Física de 1° a 4° básico y párvulos'),
+    ('GIMNASIO B', 'recinto', 'Educación Física de 1° a 4° básico'),
     ('ELECTIVO 1', 'sala', 'Inglés · English skills (un curso por bloque)'),
     ('ELECTIVO 2', 'sala', 'Asignaturas de profundización'),
     ('ELECTIVO 3', 'sala', 'Asignaturas de profundización'),
@@ -92,10 +92,9 @@ def ciclo_de(curso):
 
 
 def nombre_legible(curso):
-    """'3° MEDIO A' -> '3° Medio A'; 'PREKINDER A' -> 'Prekínder A'."""
-    especiales = {'PREKINDER A': 'Prekínder A', 'KINDER A': 'Kínder A', 'KINDER B': 'Kínder B'}
-    if curso in especiales:
-        return especiales[curso]
+    """'3° MEDIO A' -> '3° Medio A' (un curso de párvulos, si lo hubiera, en mayúscula inicial)."""
+    if D.es_parvulo(curso):
+        return curso.title()
     return curso.replace('BÁSICO', 'Básico').replace('MEDIO', 'Medio')
 
 
@@ -308,10 +307,6 @@ ASIGNATURA_DE_ETIQUETA = {
     'EDCIUDADANA': 'Educación Ciudadana',
     'CCCIUDADANA': 'Ciencias para la Ciudadanía',
     'CCIUDADANIA': 'Ciencias para la Ciudadanía',
-    # Párvulos: su grilla muestra el código del curso en los bloques de Ed. Física
-    'PK': 'Educación Física y Salud',
-    'KA': 'Educación Física y Salud',
-    'KB': 'Educación Física y Salud',
 }
 
 AMARILLO_SKILLS = 'FFFFFF00'   # Relleno de English skills en las grillas del Excel
@@ -320,9 +315,6 @@ AMARILLO_SKILLS = 'FFFFFF00'   # Relleno de English skills en las grillas del Ex
 def curso_de_codigo(codigo):
     """Códigos de las hojas de salas y gimnasios: '2a' = 2° básico A, '2A' = 2° medio A, '7B' = 7° básico B."""
     codigo = str(codigo or '').strip()
-    parvulos = {'PK': 'PREKINDER A', 'KA': 'KINDER A', 'KB': 'KINDER B'}
-    if codigo.upper() in parvulos:
-        return parvulos[codigo.upper()]
     if len(codigo) != 2 or codigo[0] not in '12345678' or codigo[1].upper() not in 'AB':
         return None
     numero, seccion = codigo[0], codigo[1]
@@ -489,7 +481,7 @@ def construir_datos(horario, meta, jornadas=None):
         'bloques': [{'numero': b, 'inicio': ini, 'fin': fin} for b, (ini, fin) in D.HORARIOS_BLOQUES.items()],
         'pausas': [{'despues': b, 'nombre': nombre, 'rango': rango} for b, (nombre, rango) in D.RECREOS.items()],
         'pares': [list(p) for p in D.PARES],
-        'ciclos': [{'id': i, 'nombre': n} for i, n in CICLOS],
+        'ciclos': [{'id': i, 'nombre': n} for i, n in CICLOS if any(ciclo_de(c) == i for c in D.todos_los_cursos())],
         'cursos': exportar_cursos(horario, jornadas),
         'docentes': exportar_docentes(horario),
         'espacios': exportar_espacios(horario),

@@ -79,9 +79,9 @@
 
 % =============================================================================================
 \begin{center}
-  {\LARGE\bfseries Gurobi frente a metaheurísticas}\\[4pt]
+  {\LARGE\bfseries CP-SAT frente a metaheurísticas}\\[4pt]
   {\large Comparación de metodologías para el horario del Colegio MMDD}\\[6pt]
-  {\small Taller de Gestión de Operaciones --- Grupo 5 \quad·\quad 24 de noviembre de 2026}
+  {\small Taller de Gestión de Operaciones --- Grupo 5 \quad·\quad 28 de noviembre de 2026}
 \end{center}
 
 \section*{Resultados en breve}
@@ -93,19 +93,19 @@
 \toprule
 Pregunta & Respuesta \\
 \midrule
-¿Quién entrega antes un horario válido? & \textbf{SA}, en 0,25\,s. Gurobi tarda cerca de 1\,s y casi no varía. \\
-¿Quién deja menos ventanas en 30\,s? & El \textbf{GA}: 27 ventanas en promedio. Gurobi con 1 hilo no alcanza a encontrar un horario. \\
-¿Y con 5 minutos? & \textbf{Gurobi}: 1 sola ventana en todo el colegio, y demuestra que no se puede menos. \\
+¿Quién entrega antes un horario válido? & \textbf{SA}, en 0,21\,s. CP-SAT con 16 hilos tarda 0,4\,s y casi no varía. \\
+¿Quién deja menos ventanas en 30\,s? & \textbf{CP-SAT con 16 hilos}: 3 ventanas con franjas fijas y 1 con móviles. La mejor metaheurística, el GA, deja 31. \\
+¿Y con 5 minutos? & \textbf{CP-SAT con 16 hilos}: 1 sola ventana en todo el colegio; con franjas fijas demuestra que no se puede menos. \\
 ¿Cuesta algo eliminar ventanas? & Solo tiempo de cómputo: se pasa de unas 130 ventanas a 1, con las mismas reglas cumplidas. \\
-¿Franjas de electivos fijas o móviles? & \textbf{Fijas}: todo es más rápido y el resultado es igual o mejor. \\
+¿Franjas de electivos fijas o móviles? & \textbf{Fijas}: las dos llegan a 1 ventana, pero con fijas el óptimo queda demostrado y no hay que mover los electivos. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section*{Qué se comparó}
 
-Siempre con los mismos datos del colegio (2026: 27 cursos, 37 docentes, 936 bloques semanales),
-se cruzaron dos opciones, lo que da cuatro escenarios:
+Siempre con los mismos datos del colegio (2026: 24 cursos de 1\textdegree{} básico a 4\textdegree{} medio,
+37 docentes, 930 bloques semanales), se cruzaron dos opciones, lo que da cuatro escenarios:
 
 \begin{table}[H]
 \centering
@@ -128,7 +128,7 @@ se cruzaron dos opciones, lo que da cuatro escenarios:
 \toprule
 Método & Cómo busca el horario \\
 \midrule
-\rowcolor{cgrupo}\textbf{Gurobi} & Modelo de programación entera: busca el óptimo y lo demuestra con una cota inferior. Se probó con 1 hilo y con 16 hilos. \\
+\rowcolor{cgrupo}\textbf{CP-SAT} & Modelo de programación entera resuelto con CP-SAT, el solver gratuito de OR-Tools: busca el óptimo y lo demuestra con una cota inferior. Se probó con 1 hilo y con 16 hilos. \\
 ILS & Mejora con pequeños intercambios hasta estancarse; entonces perturba el horario y repite. \\
 ITS & Como ILS, pero con búsqueda tabú (puede empeorar para salir de un estancamiento). \\
 SA & Recocido simulado: acepta empeorar con una probabilidad que baja con el tiempo. \\
@@ -149,7 +149,7 @@ mismo día. En total se hicieron 288 ejecuciones (detalle en el Anexo~\ref{sec:f
 \begin{table}[H]
 \centering
 \caption{Segundos hasta tener un horario válido. ``Típico'' es la mediana de las ejecuciones
-(Gurobi: 5; metaheurísticas: 10); ``peor caso'', la más lenta. En verde, el más rápido.}
+(CP-SAT: 5; metaheurísticas: 10); ``peor caso'', la más lenta. En verde, el más rápido.}
 \label{tab:tiempos}
 \small
 \begin{tabular}{@{}lcccc@{}}
@@ -176,10 +176,11 @@ caja va del 25\,\% al 75\,\% de ellas.}
 
 \lectura
 \begin{itemize}
-  \item Todos encuentran un horario válido en segundos. \textbf{SA es el más rápido} (0,25\,s);
-        Gurobi tarda cerca de 1\,s y es el más estable. Usar 16 hilos casi no lo acelera.
-  \item ILS, VNS y ALNS son lentos e irregulares: algunas ejecuciones tardan de 20 a 28\,s.
-  \item Con franjas móviles todo tarda más (Gurobi, unos 3\,s).
+  \item Todos encuentran un horario válido en segundos. \textbf{SA es el más rápido} (0,21\,s);
+        CP-SAT con 16 hilos tarda 0,4\,s y es el más estable. Con 1 hilo, CP-SAT tarda entre 1 y 5\,s.
+  \item ILS, VNS y ALNS son lentos e irregulares: algunas ejecuciones tardan de 16 a 22\,s, y ILS no
+        llega a un horario válido en 3 de sus 20 ejecuciones.
+  \item Con franjas móviles todo tarda algo más (CP-SAT con 16 hilos, 0,5\,s).
 \end{itemize}
 
 % =============================================================================================
@@ -188,8 +189,8 @@ caja va del 25\,\% al 75\,\% de ellas.}
 \begin{table}[H]
 \centering
 \caption{Ventanas docentes del horario final, según el tiempo que se le da a cada método.
-Promedio de las ejecuciones: con 30\,s, 10 semillas (Gurobi: 3); con 300\,s, 3 semillas
-(Gurobi: 1 ejecución). En verde, el menor de cada columna; ``--'' = no se probó.}
+Promedio de las ejecuciones: con 30\,s, 10 semillas (CP-SAT: 3); con 300\,s, 3 semillas
+(CP-SAT: 1 ejecución). En verde, el menor de cada columna; ``--'' = no se probó.}
 \label{tab:ventanas}
 \small
 \begin{tabular}{@{}lcccc@{}}
@@ -210,18 +211,20 @@ Método & Fijas (E2) & Móviles (E4) & Fijas (E2) & Móviles (E4) \\
 \centering
 \gen{fig_convergencia.tex}
 \caption{Cómo bajan las ventanas en el tiempo (300\,s, semilla 1). Cada curva empieza cuando el
-método encuentra su primer horario válido.}
+método encuentra su primer horario válido. CP-SAT con 1 hilo no aparece: en sus soluciones el valor
+del objetivo cuenta ventanas de más (102 y 100 ventanas reales al final; ver el Anexo~\ref{sec:ficha}).}
 \label{fig:convergencia}
 \end{figure}
 
 \lectura
 \begin{itemize}
-  \item \textbf{Con 30\,s gana el GA} (27 ventanas con franjas fijas). Gurobi con 1 hilo no alcanza a
-        encontrar un horario válido y, con 16 hilos, deja 68.
-  \item \textbf{Con 300\,s gana Gurobi}: llega a 1 ventana y demuestra que es el mínimo posible (a los
-        104\,s con 16 hilos). El GA y el ALNS se quedan entre 12 y 23.
-  \item Gurobi supera a las metaheurísticas a partir de unos 40 a 60\,s con franjas fijas, y de
-        115 a 190\,s con móviles.
+  \item \textbf{Con 30\,s gana CP-SAT con 16 hilos, por mucho}: 3 ventanas con franjas fijas y 1 con
+        móviles. La mejor metaheurística, el GA, deja 31 y 41.
+  \item \textbf{Con 300\,s, CP-SAT con 16 hilos llega a 1 ventana} en los dos casos; con franjas fijas
+        demuestra que es el mínimo posible (a los 127\,s). El GA y el ALNS se quedan entre 16 y 21.
+  \item CP-SAT con 16 hilos va adelante desde el comienzo: a los 2\,s ya tiene 32 ventanas con franjas
+        fijas, cuando el GA recién encuentra su primer horario (123). Con 1 hilo, en cambio, casi no
+        baja las ventanas (102 a los 300\,s): su ventaja está en la búsqueda en paralelo.
 \end{itemize}
 
 \begin{recuadro}{¿Por qué no se puede llegar a 0 ventanas con las franjas fijas?}
@@ -255,7 +258,7 @@ Horario & \makecell{Ventanas\\en total} & \makecell{Docentes con\\alguna ventana
 \centering
 \gen{fig_histograma_fijas.tex}
 \caption{Franjas fijas: cuántos docentes tienen 0, 1, 2\ldots{} ventanas en la semana, en un horario
-de Gurobi sin ventanas en $f(x)$ y en el mejor horario con ventanas.}
+de CP-SAT sin ventanas en $f(x)$ y en el mejor horario con ventanas.}
 \label{fig:histograma}
 \end{figure}
 
@@ -289,10 +292,11 @@ Medida & \textbf{Fijas} & \textbf{Móviles} \\
 
 \lectura
 \begin{itemize}
-  \item Con franjas móviles el problema es más grande: todo tarda más y Gurobi no logra demostrar el
-        óptimo en 300\,s.
-  \item En teoría podrían llegar a 0 ventanas (las franjas fijas son una de sus opciones), pero no se
-        logró en 300\,s. Además, mover los electivos habría que acordarlo con el colegio.
+  \item Con franjas móviles el problema es más grande: las metaheurísticas tardan más y dejan más
+        ventanas, y CP-SAT no logra demostrar el óptimo en 300\,s (su cota inferior se queda en 0).
+  \item CP-SAT con 16 hilos llega a 1 ventana también con franjas móviles (incluso antes, a los 11\,s).
+        En teoría podría llegar a 0, pero no lo logró en 300\,s; además, mover los electivos habría que
+        acordarlo con el colegio.
 \end{itemize}
 
 % =============================================================================================
@@ -305,9 +309,9 @@ Medida & \textbf{Fijas} & \textbf{Móviles} \\
 \toprule
 Si se necesita\ldots & Usar & Por qué \\
 \midrule
-Un horario válido, rápido & SA o Gurobi & Los dos lo logran siempre en 1\,s o menos. \\
-Pocas ventanas en $\le$ 30\,s (por ejemplo, en el Prototipo~2) & GA, con franjas fijas & 27 ventanas; Gurobi aún no llega a un buen horario. \\
-El mejor horario posible (horario definitivo del año) & Gurobi con 16 hilos y franjas fijas & 1 ventana, el mínimo demostrado, en menos de 2 minutos. \\
+Un horario válido, rápido & SA o CP-SAT & Los dos lo logran siempre en menos de 1\,s (CP-SAT con 16 hilos, 0,4\,s). \\
+Pocas ventanas en $\le$ 30\,s (por ejemplo, en el Prototipo~2) & CP-SAT con varios hilos y franjas fijas & 3 ventanas en promedio; el GA, la mejor metaheurística, deja 31. Con 1 hilo, CP-SAT no sirve para esto. \\
+El mejor horario posible (horario definitivo del año) & CP-SAT con 16 hilos y franjas fijas & 1 ventana, el mínimo demostrado, en algo más de 2 minutos. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -321,7 +325,7 @@ Los horarios del informe quedaron guardados en dos lugares:
         llamado \texttt{HORARIO CURSOS - <nombre>.xlsx}, en la carpeta\\
         \texttt{Outputs/Horarios Generados Comparacion/}.
   \item \textbf{Prototipo~2}: en \emph{Configuración} del horario 2027, con nombres como
-        \emph{E2 · Franjas fijas, con ventanas · Gurobi (1 ventana)}.
+        \emph{E2 · Franjas fijas, con ventanas · CP-SAT (1 ventana)}.
 \end{itemize}
 
 \begin{table}[H]
@@ -344,21 +348,24 @@ Los horarios del informe quedaron guardados en dos lugares:
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}lX@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
-Datos del colegio & Los de 2026 en los cuatro escenarios: 24 cursos regulares y 3 de párvulos, 37 docentes, 936 bloques, 6 franjas de electivos, 2 gimnasios y la sala de English skills. \\
+Datos del colegio & Los de 2026 en los cuatro escenarios: 24 cursos (1\textdegree{} básico a 4\textdegree{} medio), 37 docentes, 930 bloques, 6 franjas de electivos, 2 gimnasios y la sala de English skills. \\
 Metaheurísticas & 6 métodos × 4 escenarios × 10 semillas, 30\,s cada una; con ventanas, además GA y ALNS con 300\,s (3 semillas). \\
-Gurobi 13.0.3 & 1 y 16 hilos. Sin ventanas: 5 semillas del solver. Con ventanas: 3 semillas con 30\,s y 1 con 300\,s. \\
-Función objetivo & Metaheurísticas: $f(x) = 1000 \cdot \text{(violaciones de reglas)} + w_V \cdot \text{(ventanas)}$, con $w_V = 0$ o $1$. Gurobi: las reglas son restricciones y minimiza $w_V \cdot \text{(ventanas)}$. \\
+CP-SAT (OR-Tools 9.15) & 1 y 16 hilos. Sin ventanas: 5 semillas del solver. Con ventanas: 3 semillas con 30\,s y 1 con 300\,s. \\
+Total & 288 ejecuciones: 240 de metaheurísticas con 30\,s, 12 de GA y ALNS con 300\,s y 36 de CP-SAT (2 tipos de franjas $\times$ 2 configuraciones de hilos $\times$ 9). Las metaheurísticas llevan más semillas porque son aleatorias: con 10 se ve el caso típico y el peor. \\
+Función objetivo & Metaheurísticas: $f(x) = 1000 \cdot \text{(violaciones de reglas)} + w_V \cdot \text{(ventanas)}$, con $w_V = 0$ o $1$. CP-SAT: las reglas son restricciones y minimiza $w_V \cdot \text{(ventanas)}$. \\
+Ventanas informadas & Siempre las de la auditoría del horario final. En una solución de CP-SAT que no es la óptima, el valor del objetivo puede contar ventanas de más (sus variables auxiliares quedan sueltas). Con 16 hilos el objetivo final coincidió siempre con las ventanas auditadas; con 1 hilo no (por ejemplo, 129 contra 102), y por eso la Figura~\ref{fig:convergencia} no lo muestra. \\
 Tiempo medido & Desde que se arma el modelo hasta el primer horario válido (incluye la solución inicial voraz). \\
-Equipo & AMD Ryzen 7 7700 (8 núcleos, 16 hilos), Windows 11, Python 3.12. Metaheurísticas en 4 procesos paralelos; Gurobi con 16 hilos corrió solo. Había otra tarea ajena al proyecto en el equipo (algo más de medio núcleo). \\
+Equipo & AMD Ryzen 7 7700 (8 núcleos, 16 hilos), Windows 11, Python 3.12. Metaheurísticas en 4 procesos paralelos junto a CP-SAT con 1 hilo; CP-SAT con 16 hilos corrió solo. \\
+Antes & Este informe reemplaza al del 24 de noviembre de 2026, que resolvía el modelo con Gurobi 13 (su licencia venció) y usaba la versión anterior de los datos. \\
 Código & \texttt{notebooks/experimento\_metodologias.py} (experimento), \texttt{informe\_metodologias.py} (tablas y figuras) y \texttt{exportar\_horarios\_comparacion.py} (Excel y Prototipo~2). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 % =============================================================================================
-\section{Modelo que resuelve Gurobi}
+\section{Modelo que resuelve CP-SAT}
 
 Variables binarias $y_{lp}$ (la lección $l$ tiene una sesión doble en el par pedagógico $p$) y
 $z_{lx}$ (una sesión simple en la celda $x$), con ocupación $o_{lx} = \sum_{p \ni x} y_{lp} + z_{lx}$:
@@ -371,7 +378,8 @@ $z_{lx}$ (una sesión simple en la celda $x$), con ocupación $o_{lx} = \sum_{p 
   &v_{tdb} \ge a_{tdb} + e_{tdb} - 1 - x_{tdb} && \text{ventana ($a$: ya empezó; $e$: le quedan clases)}
 \end{align*}
 Objetivo: $\min\, w_V \sum v_{tdb}$. Con franjas móviles, cada franja es una lección de 3 sesiones
-dobles compartida por las secciones A y B.
+dobles compartida por las secciones A y B. CP-SAT solo admite variables enteras, así que $a$, $e$ y $v$
+se declaran enteras entre 0 y 1. El detalle está en \texttt{Outputs/Modelo\_Matematico\_Horario\_MMDD.pdf}.
 
 \begin{table}[H]
 \centering

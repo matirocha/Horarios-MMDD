@@ -33,8 +33,8 @@ método \texttt{generar}) encadena el modelo de sesiones (\texttt{modelo.py}), l
 constructiva (\texttt{heuristicas/construccion\_voraz.py}) y una metaheurística de mejora:
 la búsqueda local iterada, ILS (\texttt{metaheuristicas/busqueda\_local\_iterada.py}), o la
 búsqueda tabú iterada, ITS (\texttt{metaheuristicas/busqueda\_tabu\_iterada.py}, por defecto).
-El método construye el horario semanal de los 24 cursos regulares y la Educación Física de
-los 3 niveles de párvulos en tres fases:
+El método construye el horario semanal de los 24 cursos (1° básico a 4° medio, secciones A y B)
+en tres fases:
 (i) \emph{prepara} el modelo: fija las franjas de electivos de 3° y 4° medio, que
 comparten las secciones A y B, y corta la malla de cada curso en sesiones dobles
 de 90 minutos y simples de 45;
@@ -57,8 +57,7 @@ sesión entra o sale.
 
 \section*{Notación}
 \begin{itemize}
-    \item $\mathcal{C}$: los 27 cursos: 24 regulares (1° básico a 4° medio, secciones A y B)
-          y 3 de párvulos (Prekínder A, Kínder A y B), de los que solo se programa la Educación Física.
+    \item $\mathcal{C}$: los 24 cursos, de 1° básico a 4° medio, secciones A y B.
     \item $\mathcal{D}$: días de lunes a viernes. Un bloque es un par $s = (d, b)$ con día
           $d$ y número $b \in \{1,\dots,10\}$; $B_{c,d}$: bloques de la jornada del curso $c$ el día $d$.
     \item $\mathcal{P} = \{(1,2), (3,4), (5,6), (7,8), (9,10)\}$: pares pedagógicos. Los recreos
@@ -86,7 +85,7 @@ sesión entra o sale.
     \item $z$: costo total, $f(x) = W \cdot H(x)$; $v = H(x)$: número de violaciones duras;
           $\mathcal{M}$: claves con alguna violación dura; $\mathcal{B}$: claves con costo blando
           (hoy no hay criterios blandos y $\mathcal{B}$ queda vacío).
-    \item Recintos deportivos: Gimnasio B para párvulos y 1° a 4° básico ($n_B(s)$ sesiones),
+    \item Recintos deportivos: Gimnasio B para 1° a 4° básico ($n_B(s)$ sesiones),
           Gimnasio A para 5° básico a 4° medio ($n_A(s)$ sesiones). Cada gimnasio recibe un curso
           por bloque.
     \item Movimiento $\pi$: intercambio de celdas de un curso (Algoritmo~\ref{alg:vecinos});
@@ -151,11 +150,7 @@ sesión entra o sale.
     \State $\Pi_c \gets \{((d, b), (d, b')) : d \in \mathcal{D},\ (b, b') \in \mathcal{P},\ (d, b) \in V_c,\ (d, b') \in V_c\}$
 \EndFor
 \ForAll{$c \in \mathcal{C}$, $(a, h, P, e) \in M_c$ \textbf{con} $a$ que no es electivo}
-    \If{$c$ es de párvulos}
-        \State agregar a $\Sigma$ $h$ sesiones movibles $(c, a, P, e, 1)$
-    \Else
-        \State agregar a $\Sigma$ $\lfloor h/2 \rfloor$ sesiones $(c, a, P, e, 2)$ y $(h \bmod 2)$ sesiones $(c, a, P, e, 1)$
-    \EndIf
+    \State agregar a $\Sigma$ $\lfloor h/2 \rfloor$ sesiones $(c, a, P, e, 2)$ y $(h \bmod 2)$ sesiones $(c, a, P, e, 1)$
 \EndFor
 \ForAll{sesión fija $\sigma \in \Sigma$}
     \State \Call{Registrar}{$\sigma, \operatorname{pos}(\sigma), +1$} \Comment{Algoritmo~\ref{alg:ops}}

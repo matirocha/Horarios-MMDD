@@ -136,8 +136,6 @@
   }
 
   function nombreNivel(nivel) {
-    if (nivel === 'PREKINDER') return 'Prekínder';
-    if (nivel === 'KINDER') return 'Kínder';
     return nivel.replace('BÁSICO', 'Básico').replace('MEDIO', 'Medio');
   }
 

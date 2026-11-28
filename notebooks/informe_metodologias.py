@@ -7,7 +7,7 @@ la consola con las cifras que cita el texto.
 
 Uso:
   python notebooks/informe_metodologias.py \
-      --resultados notebooks/resultados/experimento_2026-11-24 \
+      --resultados notebooks/resultados/experimento_2026-11-28 \
       --salida "Outputs/Comparacion_Metodologias/generado"
 """
 
@@ -15,6 +15,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -23,6 +24,9 @@ DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 MH = ['ils', 'its', 'sa', 'vns', 'alns', 'ga']
 NOMBRE = {'ils': 'ILS', 'its': 'ITS', 'sa': 'SA', 'vns': 'VNS', 'alns': 'ALNS', 'ga': 'GA'}
 FRANJAS = ['fijas', 'moviles']
+EXACTOS = {'cpsat': 'CP-SAT', 'gurobi': 'Gurobi'}   # solver del modelo matemático en el experimento
+SOLVER = {'nombre': 'CP-SAT', 'hilos': 16}          # se ajusta a los resultados en cargar()
+CLAVES_EXACTO = ['exacto1', 'exactoN']
 TITULO_FRANJAS = {'fijas': 'Franjas fijas', 'moviles': 'Franjas móviles'}
 
 
@@ -60,13 +64,23 @@ def cuartiles(v):
 
 
 def clave_metodo(r):
-    if r['metodo'] == 'gurobi':
-        return 'gurobi1' if r['hilos'] == 1 else 'gurobiN'
+    if r['metodo'] in EXACTOS:
+        return 'exacto1' if r['hilos'] == 1 else 'exactoN'
     return r['metodo']
 
 
+def es_exacto(clave):
+    return clave in CLAVES_EXACTO
+
+
 def etiqueta(clave):
-    return {'gurobi1': 'Gurobi (1 hilo)', 'gurobiN': 'Gurobi (16 hilos)'}.get(clave, NOMBRE.get(clave, clave))
+    return {'exacto1': f"{SOLVER['nombre']} (1 hilo)",
+            'exactoN': f"{SOLVER['nombre']} ({SOLVER['hilos']} hilos)"}.get(clave, NOMBRE.get(clave, clave))
+
+
+def sin_hilos(texto):
+    """'CP-SAT (16 hilos)' -> 'CP-SAT'."""
+    return re.sub(r' \(\d+ hilos?\)', '', texto)
 
 
 def corto(curso):
@@ -75,10 +89,6 @@ def corto(curso):
     if len(partes) >= 3:
         nivel = partes[0] + partes[1][0]
         return nivel + '-' + partes[2].replace('-', '')
-    if curso.startswith('PREKINDER'):
-        return 'PK'
-    if curso.startswith('KINDER'):
-        return 'K' + curso[-1]
     return curso[:4]
 
 
@@ -125,6 +135,11 @@ def cargar(carpeta):
         r['w'] = int(r['peso_ventanas'])
         r['T'] = int(r['tiempo_max'])
         filas.append(r)
+    exactos = [r for r in filas if r['metodo'] in EXACTOS]
+    if exactos:
+        SOLVER['nombre'] = EXACTOS[exactos[0]['metodo']]
+        varios = [r['hilos'] for r in exactos if r['hilos'] != 1]
+        SOLVER['hilos'] = (max(varios) or 16) if varios else 16   # Gurobi guardaba 0 = todos (16)
     return filas
 
 
@@ -133,8 +148,8 @@ def grupo(filas, franjas, w, T, clave):
 
 
 def T_de(clave, w, largo=False):
-    """Presupuesto de cada grupo: Gurobi sin ventanas corre con 300 s (termina antes)."""
-    if clave.startswith('gurobi') and w == 0:
+    """Presupuesto de cada grupo: el modelo sin ventanas corre con 300 s (termina antes)."""
+    if es_exacto(clave) and w == 0:
         return 300
     return 300 if largo else 30
 
@@ -163,7 +178,7 @@ def nota_incompletas(incompletas, contexto):
 
 def tabla_tiempos(filas):
     """Sin ventanas: mediana y peor caso del tiempo hasta un horario válido, por método y franjas."""
-    claves = ['gurobi1', 'gurobiN'] + MH
+    claves = CLAVES_EXACTO + MH
     valores, incompletas = {}, []
     for clave in claves:
         for franjas in FRANJAS:
@@ -176,8 +191,8 @@ def tabla_tiempos(filas):
     mejor_col = {f: min(valores[(c, f)][0] for c in claves if valores[(c, f)][0] is not None) for f in FRANJAS}
     lineas = []
     for clave in claves:
-        if clave == 'gurobi1':
-            lineas.append(grupo_filas('Gurobi (modelo exacto)', 5))
+        if clave == 'exacto1':
+            lineas.append(grupo_filas(f"{SOLVER['nombre']} (modelo exacto)", 5))
         if clave == MH[0]:
             lineas.append(grupo_filas('Metaheurísticas (1 hilo)', 5))
         celdas = [etiqueta(clave)]
@@ -191,7 +206,7 @@ def tabla_tiempos(filas):
 
 def tabla_ventanas(filas):
     """Con ventanas: ventanas del horario final con 30 s y con 300 s, por método y franjas."""
-    claves = ['gurobi1', 'gurobiN'] + MH
+    claves = CLAVES_EXACTO + MH
     columnas = [(30, 'fijas'), (30, 'moviles'), (300, 'fijas'), (300, 'moviles')]
     valores, incompletas = {}, []
     for clave in claves:
@@ -206,7 +221,7 @@ def tabla_ventanas(filas):
                 continue
             v = media([r['ventanas'] for r in fact])
             texto = num(v, 1) if len(g) > 1 else str(fact[0]['ventanas'])
-            if clave.startswith('gurobi') and len(g) == 1 and fact[0].get('gap') == 0:
+            if es_exacto(clave) and len(g) == 1 and fact[0].get('gap') == 0:
                 texto += r'\,(óptimo)'
             if len(fact) < len(g):
                 texto += r'$^{*}$'
@@ -215,8 +230,8 @@ def tabla_ventanas(filas):
     mejor_col = {c: min(valores[(k,) + c][0] for k in claves if valores[(k,) + c][0] is not None) for c in columnas}
     lineas = []
     for clave in claves:
-        if clave == 'gurobi1':
-            lineas.append(grupo_filas('Gurobi (modelo exacto)', 5))
+        if clave == 'exacto1':
+            lineas.append(grupo_filas(f"{SOLVER['nombre']} (modelo exacto)", 5))
         if clave == MH[0]:
             lineas.append(grupo_filas('Metaheurísticas (1 hilo)', 5))
         celdas = [etiqueta(clave)]
@@ -242,17 +257,17 @@ def tabla_franjas_resumen(filas):
         return sum(1 for r in g if not r.get('factible')), len(g)
 
     filas_tabla = []
-    filas_tabla.append(['Tiempo hasta un horario válido, Gurobi 16 hilos (mediana)'] +
-                       [seg(med_t('gurobiN', f)) + r'\,s' for f in FRANJAS])
+    filas_tabla.append([f"Tiempo hasta un horario válido, {etiqueta('exactoN')} (mediana)"] +
+                       [seg(med_t('exactoN', f)) + r'\,s' for f in FRANJAS])
     filas_tabla.append(['Tiempo hasta un horario válido, SA (mediana)'] +
                        [seg(med_t('sa', f)) + r'\,s' for f in FRANJAS])
     filas_tabla.append(['Ejecuciones sin horario válido en 30\\,s (sin ventanas)'] +
                        ['{} de {}'.format(*sin_horario(f)) for f in FRANJAS])
     filas_tabla.append(['Ventanas con 30\\,s, GA (promedio)'] +
                        [num(media([r['ventanas'] for r in vent('ga', f, 30)]), 1) for f in FRANJAS])
-    celdas = ['Ventanas con 300\\,s, Gurobi 16 hilos']
+    celdas = [f"Ventanas con 300\\,s, {etiqueta('exactoN')}"]
     for f in FRANJAS:
-        g = vent('gurobiN', f, 300)
+        g = vent('exactoN', f, 300)
         celdas.append(f"{g[0]['ventanas']} " + ('(óptimo demostrado)' if g[0].get('gap') == 0 else '(sin demostrar)')
                       if g else '--')
     filas_tabla.append(celdas)
@@ -282,8 +297,8 @@ def mejor(filas, franjas, w=1):
 
 
 def representativo_sin(filas, franjas):
-    """Horario sin ventanas de referencia: Gurobi (16 hilos), semilla 1."""
-    g = [r for r in grupo(filas, franjas, 0, 300, 'gurobiN') if r['semilla'] == 1 and r.get('factible')]
+    """Horario sin ventanas de referencia: el modelo con todos los hilos, semilla 1."""
+    g = [r for r in grupo(filas, franjas, 0, 300, 'exactoN') if r['semilla'] == 1 and r.get('factible')]
     if g:
         return g[0]
     g = [r for r in filas if r['franjas'] == franjas and r['w'] == 0 and r.get('factible')]
@@ -300,7 +315,7 @@ def tabla_calidad(filas):
         for nombre, conjunto, promedio in (
                 ('Sin ventanas en $f(x)$ (promedio)', sin, True),
                 ('Con ventanas, 30\\,s (promedio)', con30, True),
-                (f'Con ventanas, mejor horario ({etiqueta(b["clave"]).replace(" (16 hilos)", "")}, '
+                (f'Con ventanas, mejor horario ({sin_hilos(etiqueta(b["clave"]))}, '
                  f'{b["T"]}\\,s)' if b else '', [b] if b else [], False)):
             if not conjunto:
                 continue
@@ -316,11 +331,11 @@ def tabla_calidad(filas):
 
 
 def tabla_modelo(filas):
-    """Tamaño del modelo de Gurobi en cada escenario."""
+    """Tamaño del modelo matemático en cada escenario."""
     lineas = []
     for franjas in FRANJAS:
         for w in (0, 1):
-            g = [r for r in filas if r['metodo'] == 'gurobi' and r['franjas'] == franjas and r['w'] == w]
+            g = [r for r in filas if r['metodo'] in EXACTOS and r['franjas'] == franjas and r['w'] == w]
             if not g:
                 continue
             r = g[0]
@@ -376,7 +391,7 @@ def serie_mh(r, t_fin):
     return pts + [(t_fin, pts[-1][1])]
 
 
-def serie_gurobi(r, t_fin):
+def serie_exacto(r, t_fin):
     pts, mejor_v = [], None
     for t, obj, _ in r.get('trayectoria', []):
         if mejor_v is None or obj < mejor_v - 1e-9:
@@ -386,8 +401,8 @@ def serie_gurobi(r, t_fin):
 
 
 def convergencia(filas):
-    estilos = [('gurobiN', 'cgurobi', 'solid', 'Gurobi (16 hilos)'),
-               ('gurobi1', 'cgurobiuno', 'densely dashed', 'Gurobi (1 hilo)'),
+    estilos = [('exactoN', 'cgurobi', 'solid', etiqueta('exactoN')),
+               ('exacto1', 'cgurobiuno', 'densely dashed', etiqueta('exacto1')),
                ('ga', 'cga', 'solid', 'GA (semilla 1)'),
                ('alns', 'calns', 'densely dotted', 'ALNS (semilla 1)')]
     salida = [r'\begin{tikzpicture}',
@@ -401,22 +416,29 @@ def convergencia(filas):
             if not g:
                 continue
             r = g[0]
-            pts = serie_gurobi(r, 300) if clave.startswith('gurobi') else serie_mh(r, 300)
+            if es_exacto(clave) and r.get('objetivo') is not None and round(r['objetivo']) != r['ventanas']:
+                # El objetivo de esa ejecución cuenta ventanas de más (variables auxiliares sueltas en una
+                # solución no óptima): su curva no serían ventanas reales, así que no se dibuja
+                print(f'Convergencia: sin curva de {etiqueta(clave)} ({franjas}): objetivo {r["objetivo"]:g}, '
+                      f'ventanas auditadas {r["ventanas"]}')
+                continue
+            pts = serie_exacto(r, 300) if es_exacto(clave) else serie_mh(r, 300)
             if not pts:
                 continue
             coords = ' '.join(f'({max(t, 0.05):.3f},{v})' for t, v in pts)
             salida.append(f'\\addplot[const plot, {color}, {linea}, line width=1.1pt] coordinates {{{coords}}};')
             if franjas == 'fijas':
                 salida.append(f'\\addlegendentry{{{nombre}}}')
-        # Cota inferior de Gurobi (16 hilos)
-        g = [r for r in grupo(filas, franjas, 1, 300, 'gurobiN') if r['semilla'] == 1]
+        # Cota inferior del modelo (todos los hilos)
+        g = [r for r in grupo(filas, franjas, 1, 300, 'exactoN') if r['semilla'] == 1]
         if g and g[0].get('cotas'):
             cotas = [(t, b) for t, _, b in g[0]['cotas'] if b is not None]
             if cotas:
-                coords = ' '.join(f'({max(t, 0.05):.3f},{b:.2f})' for t, b in cotas[::4] + [cotas[-1]])
-                salida.append(f'\\addplot[cgurobi!60, densely dash dot, line width=0.8pt] coordinates {{{coords}}};')
+                paso = max(1, len(cotas) // 150)   # Gurobi la guardaba cada 0,5 s; CP-SAT, solo cuando cambia
+                coords = ' '.join(f'({max(t, 0.05):.3f},{b:.2f})' for t, b in cotas[::paso] + [(300, cotas[-1][1])])
+                salida.append(f'\\addplot[const plot, cgurobi!60, densely dash dot, line width=0.8pt] coordinates {{{coords}}};')
                 if franjas == 'fijas':
-                    salida.append(r'\addlegendentry{Cota inferior de Gurobi}')
+                    salida.append(r'\addlegendentry{Cota inferior de ' + SOLVER['nombre'] + '}')
     salida += [r'\end{groupplot}',
                r'\node[anchor=north] at ($(group c1r1.south)!0.5!(group c2r1.south) + (0,-1.15cm)$) '
                r'{\pgfplotslegendfromname{leyendaconv}};',
@@ -490,7 +512,7 @@ def resumen(filas):
     for w in (0, 1):
         for T in (30, 300):
             for franjas in FRANJAS:
-                for clave in ['gurobi1', 'gurobiN'] + MH:
+                for clave in CLAVES_EXACTO + MH:
                     g = grupo(filas, franjas, w, T, clave)
                     if not g:
                         continue
@@ -498,7 +520,7 @@ def resumen(filas):
                     tf = [r['t_factible'] for r in fact if r.get('t_factible') is not None]
                     v = [r['ventanas'] for r in fact]
                     extra = ''
-                    if clave.startswith('gurobi'):
+                    if es_exacto(clave):
                         extra = ' | ' + '; '.join(f"s{r['semilla']}: {r['estado']} obj={r.get('objetivo')} "
                                                   f"cota={r.get('cota')} gap={r.get('gap')} t={r['t_total']:.2f}"
                                                   for r in g)
@@ -519,7 +541,7 @@ def resumen(filas):
 def main():
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser(description='Tablas y figuras del informe de metodologías')
-    parser.add_argument('--resultados', default=os.path.join(raiz, 'notebooks', 'resultados', 'experimento_2026-11-24'))
+    parser.add_argument('--resultados', default=os.path.join(raiz, 'notebooks', 'resultados', 'experimento_2026-11-28'))
     parser.add_argument('--salida', default=os.path.join(raiz, 'Outputs', 'Comparacion_Metodologias', 'generado'))
     parser.add_argument('--docente', help='Docente del ejemplo de grilla (por defecto, el de más ventanas sin w_V)')
     args = parser.parse_args()
@@ -546,7 +568,7 @@ def main():
     escribir('tabla_franjas_resumen.tex', tabla_franjas_resumen(filas))
     escribir('tabla_guardados.tex', tabla_guardados(args.resultados))
     escribir('tabla_modelo.tex', tabla_modelo(filas))
-    claves = ['gurobi1', 'gurobiN'] + MH
+    claves = CLAVES_EXACTO + MH
     escribir('fig_tiempos.tex', cajas(filas, 0, 30, lambda r: r.get('t_factible'), claves,
                                       'Segundos hasta tener un horario válido (escala logarítmica)', True,
                                       'sin solución',
