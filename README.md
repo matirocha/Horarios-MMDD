@@ -525,7 +525,7 @@ Proyecto desarrollado en el marco de la carrera de **Ingeniería Civil Industria
 * **Profesor Guía:** Eduardo Salazar Hornig
 * **Estudiantes (Grupo 5):**
   * Carlos Pacheco
-  * Ignacio Valenzuela
+  * Ignacio Valenzuela(https://github.com/ignaciovalenzm)
   * Matías Rocha
 
 ---
